@@ -1,0 +1,36 @@
+## Compilación y binarios de .NET
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+## Resultados de pruebas
+[Tt]est[Rr]esult*/
+TestResults/
+
+## Archivos de usuario y configuración local (Rider / Visual Studio)
+*.user
+*.userosscache
+*.suo
+*.userprefs
+*.sln.docstates
+*.DotSettings.user
+Folder.DotSettings.user
+
+## Configuraciones con secretos o locales
+appsettings.*.local.json
+*.local.json
+
+## Carpetas de configuración de IDEs
+.idea/
+.vs/
+.vscode/
+.fleet/
+
+## Herramientas y agentes locales
+.gemini/
+.agents/
+
+## Sistema Operativo
+.DS_Store
+Thumbs.db

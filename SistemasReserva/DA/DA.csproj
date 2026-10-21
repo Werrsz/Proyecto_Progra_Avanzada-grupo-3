@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\Abstracciones\Abstracciones.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.13" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Reference Include="Microsoft.OpenApi">
+        <HintPath>..\..\..\..\.nuget\packages\microsoft.openapi\2.12.2\lib\net8.0\Microsoft.OpenApi.dll</HintPath>
+      </Reference>
+    </ItemGroup>
+
+</Project>
