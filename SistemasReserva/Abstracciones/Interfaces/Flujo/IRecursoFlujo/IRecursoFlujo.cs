@@ -1,13 +1,12 @@
-using Abstracciones.Modelos;
+using Abstracciones.DTOs.Recurso;
 
 namespace Abstracciones.Interfaces.Flujo.IRecursoFlujo;
 
 public interface IRecursoFlujo
 {
-    Task<List<Recurso>> ListarTodos();
-    Task<Recurso> ObtenerRecurso(int id);
-    Task<Recurso> CrearRecurso(Recurso recurso);
-    Task<Recurso> ModificarRecurso(int id, Recurso recurso);
-    Task<bool> EliminarRecurso(int id);
-    
+    Task<List<RecursoRespuestaDto>> ListarTodos();
+    Task<RecursoRespuestaDto> ObtenerRecurso(int idRecurso);
+    Task<RecursoRespuestaDto> CrearRecurso(RecursoCrearDto recurso);
+    Task<RecursoRespuestaDto> ModificarRecurso(int idRecurso, RecursoActualizarDto recurso);
+    Task EliminarRecurso(int idRecurso);
 }

@@ -1,0 +1,83 @@
+@{
+    var nombre = User.Identity?.Name ?? string.Empty;
+    var iniciales = string.Concat(nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])).ToUpperInvariant();
+    var correo = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <partial name="_Cabecera" />
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="barraLateral" aria-label="Menú principal">
+            <div class="d-flex align-items-center justify-content-between">
+                <a class="marca" asp-controller="Home" asp-action="Index">
+                    <span class="marca-logo">@Iconos.Svg("calendario", "icono-sm")</span>
+                    <span>Reservas<small>Recursos universitarios</small></span>
+                </a>
+                <button type="button" class="btn btn-icono btn-fantasma d-lg-none me-3" data-bs-dismiss="offcanvas" data-bs-target="#barraLateral" aria-label="Cerrar menú">
+                    @Iconos.Svg("cerrar")
+                </button>
+            </div>
+
+            <div class="menu-seccion">Menú</div>
+            <partial name="_MenuPrincipal" />
+
+            <div class="sidebar-pie">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="avatar">@iniciales</span>
+                    <div class="small lh-sm text-truncate">
+                        <div class="fw-semibold text-truncate">@nombre</div>
+                        <div class="text-suave">@ViewData["RolActual"]</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="app-main">
+            <header class="app-topbar">
+                <button type="button" class="btn btn-icono btn-fantasma d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#barraLateral" aria-label="Abrir menú">
+                    @Iconos.Svg("menu")
+                </button>
+                <h1 class="titulo text-truncate">@ViewData["Title"]</h1>
+
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-icono btn-fantasma" data-cambiar-tema title="Cambiar tema" aria-label="Cambiar entre modo claro y oscuro">
+                        <span class="solo-claro">@Iconos.Svg("luna")</span><span class="solo-oscuro">@Iconos.Svg("sol")</span>
+                    </button>
+                    <div class="dropdown">
+                        <button class="usuario-boton" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menú de usuario">
+                            <span class="avatar">@iniciales</span>
+                            <span class="d-none d-sm-inline small fw-semibold pe-1">@nombre.Split(' ').FirstOrDefault()</span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end">
+                            <div class="px-3 py-2">
+                                <div class="fw-semibold">@nombre</div>
+                                <div class="small text-suave">@correo</div>
+                                <span class="chip chip-acento mt-2">@ViewData["RolActual"]</span>
+                            </div>
+                            <hr class="dropdown-divider" />
+                            <form asp-controller="Cuenta" asp-action="Logout" method="post" class="m-0">
+                                <button type="submit" class="dropdown-item text-danger">@Iconos.Svg("salir") Cerrar sesión</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="app-content" role="main">
+                @RenderBody()
+            </main>
+            <footer class="app-pie">&copy; 2026 · SC-701 Programación Avanzada en Web · Grupo 3</footer>
+        </div>
+    </div>
+
+    <partial name="_Alertas" />
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

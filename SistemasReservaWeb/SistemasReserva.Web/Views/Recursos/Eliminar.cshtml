@@ -1,0 +1,20 @@
+@model RecursoApi
+@{
+    ViewData["Title"] = $"Eliminar {Model.Codigo}";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="tarjeta">
+            <div class="vacio pb-4">
+                <span class="icono-caja tono-rosa">@Iconos.Svg("eliminar", "icono-lg")</span>
+                <h2 class="h4 text-body">¿Eliminar «@Model.Nombre»?</h2>
+                <p class="mb-4">Se eliminarán también sus horarios, bloqueos, características y aprobadores.
+                    Si solo quiere dejar de usarlo, edítelo y desactívelo.</p>
+                <form asp-action="Eliminar" asp-route-id="@Model.IdRecurso" method="post" class="d-flex justify-content-center gap-2">
+                    <a asp-action="Detalle" asp-route-id="@Model.IdRecurso" class="btn btn-fantasma">Cancelar</a>
+                    <button type="submit" class="btn btn-danger">@Iconos.Svg("eliminar") Eliminar definitivamente</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

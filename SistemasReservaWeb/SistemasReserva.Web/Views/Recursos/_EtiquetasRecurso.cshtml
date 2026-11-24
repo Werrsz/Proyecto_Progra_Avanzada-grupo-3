@@ -1,0 +1,13 @@
+@model RecursoApi
+@* Parcial reutilizada en el listado y en el detalle. *@
+<div class="d-flex flex-wrap gap-1">
+    <span class="chip">@Textos.Tipo(Model.Tipo)</span>
+    @if (Model.RequiereAprobacion)
+    {
+        <span class="chip chip-ambar">@Iconos.Svg("aprobar", "icono-sm") Requiere aprobación</span>
+    }
+    @if (!Model.Activo)
+    {
+        <span class="chip chip-rojo">Inactivo</span>
+    }
+</div>

@@ -1,84 +1,68 @@
+using Abstracciones.Constantes;
+using Abstracciones.DTOs.Recurso;
 using Abstracciones.Interfaces.Flujo.IRecursoFlujo;
-using Abstracciones.Modelos;
+using Abstracciones.Interfaces.Flujo.IValidadores;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace SistemasReserva.API.Controllers;
 
 [ApiController]
 [Route("api/recurso")]
-public class RecursoController : ControllerBase
+[Authorize]
+[Produces("application/json")]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+public class RecursoController(IRecursoFlujo recursoFlujo, IValidadorDisponibilidadRecurso validadorDisponibilidad)
+    : ControllerBase
 {
-    private readonly IRecursoFlujo _recursoFlujo;
-
-    public RecursoController(IRecursoFlujo recursoFlujo)
-    {
-        _recursoFlujo = recursoFlujo;
-    }
-
     [HttpGet]
-    public async Task<IActionResult> GetAll() => Ok(await _recursoFlujo.ListarTodos());
+    [ProducesResponseType<List<RecursoRespuestaDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<RecursoRespuestaDto>>> Listar() => Ok(await recursoFlujo.ListarTodos());
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id)
-    {
-        try
-        {
-            var recurso = await _recursoFlujo.ObtenerRecurso(id);
-            return Ok(recurso);
-        }
-        catch (Exception ex)
-        {
-            return NotFound(new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Recurso no encontrado",
-                Detail = ex.Message
-            });
-        }
-    }
+    [ProducesResponseType<RecursoRespuestaDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RecursoRespuestaDto>> Obtener(int id) => Ok(await recursoFlujo.ObtenerRecurso(id));
+
+    /// <summary>RN-02: indica si el recurso puede reservarse en el rango y para la cantidad de asistentes indicada.</summary>
+    [HttpGet("{id:int}/disponibilidad")]
+    [ProducesResponseType<DisponibilidadRespuestaDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DisponibilidadRespuestaDto>> Disponibilidad(
+        int id, [FromQuery] DateTime inicio, [FromQuery] DateTime fin, [FromQuery] int asistentes = 1) =>
+        Ok(await validadorDisponibilidad.Evaluar(id, inicio, fin, asistentes));
 
     [HttpPost]
-    public async Task<IActionResult> CrearRecurso(Recurso recurso)
+    [Authorize(Roles = Roles.Administrador)]
+    [ProducesResponseType<RecursoRespuestaDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RecursoRespuestaDto>> Crear(RecursoCrearDto recurso)
     {
-        var response = await _recursoFlujo.CrearRecurso(recurso);
-        return CreatedAtAction(nameof(GetById), new { id = response.IdRecurso }, response);
+        var creado = await recursoFlujo.CrearRecurso(recurso);
+        return CreatedAtAction(nameof(Obtener), new { id = creado.IdRecurso }, creado);
     }
 
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> ActualizarRecurso(int id, Recurso recurso)
-    {
-        try
-        {
-            var recursoActualizado = await _recursoFlujo.ModificarRecurso(id, recurso);
-            return Ok(recursoActualizado);
-        }
-        catch (Exception ex)
-        {
-            return NotFound(new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Recurso no encontrado",
-                Detail = ex.Message
-            });
-        }
-    }
+    [Authorize(Roles = Roles.Administrador)]
+    [ProducesResponseType<RecursoRespuestaDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RecursoRespuestaDto>> Actualizar(int id, RecursoActualizarDto recurso) =>
+        Ok(await recursoFlujo.ModificarRecurso(id, recurso));
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> EliminarRecurso(int id)
+    [Authorize(Roles = Roles.Administrador)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Eliminar(int id)
     {
-        try
-        {
-            await _recursoFlujo.EliminarRecurso(id);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return NotFound(new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Recurso no encontrado",
-                Detail = ex.Message
-            });
-        }
+        await recursoFlujo.EliminarRecurso(id);
+        return NoContent();
     }
 }

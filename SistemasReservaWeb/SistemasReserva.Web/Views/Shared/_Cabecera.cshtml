@@ -1,0 +1,14 @@
+@* Metadatos, estilos y el script que aplica el tema antes de pintar (evita el parpadeo claro→oscuro). *@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light dark" />
+<title>@ViewData["Title"] · Reservas Universitarias</title>
+<script>
+    (function () {
+        var t = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-bs-theme', t);
+    })();
+</script>
+<script type="importmap"></script>
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />

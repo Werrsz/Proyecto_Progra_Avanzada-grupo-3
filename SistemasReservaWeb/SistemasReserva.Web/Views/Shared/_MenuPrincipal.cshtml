@@ -1,0 +1,24 @@
+@using SistemasReserva.Web.Servicios
+@inject IServicioMenu ServicioMenu
+@{
+    var controladorActual = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+<nav class="menu-lateral">
+    @foreach (var item in ServicioMenu.ObtenerItems(User))
+    {
+        if (item.Disponible)
+        {
+            <a class="enlace @(item.Controlador == controladorActual ? "activo" : "")"
+               aria-current="@(item.Controlador == controladorActual ? "page" : null)"
+               asp-controller="@item.Controlador" asp-action="@item.Accion">
+                @Iconos.Svg(item.Icono) @item.Texto
+            </a>
+        }
+        else
+        {
+            <span class="enlace deshabilitado" title="Módulo en desarrollo" aria-disabled="true">
+                @Iconos.Svg(item.Icono) @item.Texto <span class="pronto">Pronto</span>
+            </span>
+        }
+    }
+</nav>

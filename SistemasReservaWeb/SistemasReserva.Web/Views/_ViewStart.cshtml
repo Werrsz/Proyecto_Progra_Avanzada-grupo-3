@@ -1,0 +1,4 @@
+@{
+    Layout = "_Layout";
+    ViewData["RolActual"] = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+}

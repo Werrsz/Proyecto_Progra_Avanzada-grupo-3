@@ -1,84 +1,53 @@
+using Abstracciones.Constantes;
+using Abstracciones.DTOs.Rol;
 using Abstracciones.Interfaces.Flujo.IRolFlujo;
-using Abstracciones.Modelos;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace SistemasReserva.API.Controllers;
 
 [ApiController]
 [Route("api/rol")]
-public class RolController : ControllerBase
+[Authorize(Roles = Roles.Administrador)]
+[Produces("application/json")]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(StatusCodes.Status403Forbidden)]
+public class RolController(IRolFlujo rolFlujo) : ControllerBase
 {
-    private readonly IRolFlujo _rolFlujo;
-
-    public RolController(IRolFlujo rolFlujo)
-    {
-        _rolFlujo = rolFlujo;
-    }
-
     [HttpGet]
-    public async Task<IActionResult> GetAll() => Ok(await _rolFlujo.ListarTodos());
+    [ProducesResponseType<List<RolRespuestaDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<RolRespuestaDto>>> Listar() => Ok(await rolFlujo.ListarTodos());
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id)
-    {
-        try
-        {
-            var rol = await _rolFlujo.ObtenerRol(id);
-            return Ok(rol);
-        }
-        catch (Exception ex)
-        {
-            return NotFound(new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Rol no encontrado",
-                Detail = ex.Message
-            });
-        }
-    }
+    [ProducesResponseType<RolRespuestaDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RolRespuestaDto>> Obtener(int id) => Ok(await rolFlujo.ObtenerRol(id));
 
     [HttpPost]
-    public async Task<IActionResult> CrearRol(Rol rol)
+    [ProducesResponseType<RolRespuestaDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RolRespuestaDto>> Crear(RolGuardarDto rol)
     {
-        var response = await _rolFlujo.CrearRol(rol);
-        return CreatedAtAction(nameof(GetById), new { id = response.IdRol }, response);
+        var creado = await rolFlujo.CrearRol(rol);
+        return CreatedAtAction(nameof(Obtener), new { id = creado.IdRol }, creado);
     }
 
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> ActualizarRol(int id, Rol rol)
-    {
-        try
-        {
-            var rolActualizado = await _rolFlujo.ModificarRol(id, rol);
-            return Ok(rolActualizado);
-        }
-        catch (Exception ex)
-        {
-            return NotFound(new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Rol no encontrado",
-                Detail = ex.Message
-            });
-        }
-    }
+    [ProducesResponseType<RolRespuestaDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RolRespuestaDto>> Actualizar(int id, RolGuardarDto rol) =>
+        Ok(await rolFlujo.ModificarRol(id, rol));
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> EliminarRol(int id)
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Eliminar(int id)
     {
-        try
-        {
-            await _rolFlujo.EliminarRol(id);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return NotFound(new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Rol no encontrado",
-                Detail = ex.Message
-            });
-        }
+        await rolFlujo.EliminarRol(id);
+        return NoContent();
     }
 }

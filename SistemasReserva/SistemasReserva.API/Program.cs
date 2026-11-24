@@ -1,44 +1,131 @@
+using System.Text;
+using System.Text.Json.Serialization;
+using Abstracciones.Interfaces.DA.IBloqueoDA;
+using Abstracciones.Interfaces.DA.ICaracteristicaDA;
+using Abstracciones.Interfaces.DA.IHorarioRecursoDA;
+using Abstracciones.Interfaces.DA.IRecursoAprobadorDA;
+using Abstracciones.Interfaces.DA.IRecursoCaracteristicaDA;
 using Abstracciones.Interfaces.DA.IRecursoDA;
 using Abstracciones.Interfaces.DA.IRolDA;
 using Abstracciones.Interfaces.DA.IUsuarioDA;
+using Abstracciones.Interfaces.Flujo.IAutenticacionFlujo;
+using Abstracciones.Interfaces.Flujo.IBloqueoFlujo;
+using Abstracciones.Interfaces.Flujo.ICaracteristicaFlujo;
+using Abstracciones.Interfaces.Flujo.IHorarioRecursoFlujo;
+using Abstracciones.Interfaces.Flujo.IRecursoAprobadorFlujo;
+using Abstracciones.Interfaces.Flujo.IRecursoCaracteristicaFlujo;
 using Abstracciones.Interfaces.Flujo.IRecursoFlujo;
 using Abstracciones.Interfaces.Flujo.IRolFlujo;
 using Abstracciones.Interfaces.Flujo.IUsuarioFlujo;
+using Abstracciones.Interfaces.Flujo.IValidadores;
+using Abstracciones.Interfaces.Servicios;
+using Abstracciones.Opciones;
 using DA.Contexto;
+using DA.Implementaciones.BloqueoDa;
+using DA.Implementaciones.CaracteristicaDa;
+using DA.Implementaciones.HorarioRecursoDa;
+using DA.Implementaciones.RecursoAprobadorDa;
+using DA.Implementaciones.RecursoCaracteristicaDa;
 using DA.Implementaciones.RecursoDa;
 using DA.Implementaciones.RolDa;
 using DA.Implementaciones.UsuarioDa;
+using Flujo.Implementaciones.AutenticacionFlujo;
+using Flujo.Implementaciones.BloqueoFlujo;
+using Flujo.Implementaciones.CaracteristicaFlujo;
+using Flujo.Implementaciones.HorarioRecursoFlujo;
+using Flujo.Implementaciones.RecursoAprobadorFlujo;
+using Flujo.Implementaciones.RecursoCaracteristicaFlujo;
 using Flujo.Implementaciones.RecursoFlujo;
 using Flujo.Implementaciones.RolFlujo;
 using Flujo.Implementaciones.UsuarioFlujo;
+using Flujo.Implementaciones.Validadores;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
+using SistemasReserva.API.Documentacion;
+using SistemasReserva.API.Manejadores;
+using SistemasReserva.API.Seguridad;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-// Base de datos (SQL Server en Docker)
+// Errores: todas las respuestas de error usan ProblemDetails (application/problem+json).
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ManejadorExcepcionesGlobal>();
+
+// Base de datos. La cadena de conexión viene de user-secrets (desarrollo) o variables de entorno.
 builder.Services.AddDbContext<ContextoDb>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Inyección de dependencias - Capa DA
+// Opciones del JWT (patrón Options). ValidateOnStart hace fallar el arranque si falta la Clave.
+builder.Services.AddOptions<JwtOpciones>()
+    .Bind(builder.Configuration.GetSection(JwtOpciones.Seccion))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOpciones>>((jwt, opciones) =>
+    {
+        var o = opciones.Value;
+        jwt.MapInboundClaims = false; // conserva los nombres cortos de los claims ("role", "name"...)
+        jwt.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = o.Emisor,
+            ValidateAudience = true,
+            ValidAudience = o.Audiencia,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(o.Clave)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1),
+            NameClaimType = ClaimsJwt.Nombre,
+            RoleClaimType = ClaimsJwt.Rol
+        };
+    });
+builder.Services.AddAuthorization();
+
+// ---------------- Inyección de dependencias ----------------
+// Singleton: servicios sin estado, seguros para compartir entre peticiones.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IHasherContrasena, HasherContrasena>();
+builder.Services.AddSingleton<IGeneradorToken, GeneradorTokenJwt>();
+
+// Scoped (una instancia por petición): DA depende del DbContext, que es Scoped y no es seguro entre hilos;
+// Flujo depende de DA, así que tampoco puede vivir más que la petición.
 builder.Services.AddScoped<IUsuarioDa, UsuarioDa>();
 builder.Services.AddScoped<IRolDa, RolDa>();
 builder.Services.AddScoped<IRecursoDa, RecursoDa>();
+builder.Services.AddScoped<ICaracteristicaDa, CaracteristicaDa>();
+builder.Services.AddScoped<IRecursoCaracteristicaDa, RecursoCaracteristicaDa>();
+builder.Services.AddScoped<IHorarioRecursoDa, HorarioRecursoDa>();
+builder.Services.AddScoped<IBloqueoDa, BloqueoDa>();
+builder.Services.AddScoped<IRecursoAprobadorDa, RecursoAprobadorDa>();
 
-// Inyección de dependencias - Capa Flujo
+builder.Services.AddScoped<IAutenticacionFlujo, AutenticacionFlujo>();
 builder.Services.AddScoped<IUsuarioFlujo, UsuarioFlujo>();
 builder.Services.AddScoped<IRolFlujo, RolFlujo>();
 builder.Services.AddScoped<IRecursoFlujo, RecursoFlujo>();
+builder.Services.AddScoped<ICaracteristicaFlujo, CaracteristicaFlujo>();
+builder.Services.AddScoped<IRecursoCaracteristicaFlujo, RecursoCaracteristicaFlujo>();
+builder.Services.AddScoped<IHorarioRecursoFlujo, HorarioRecursoFlujo>();
+builder.Services.AddScoped<IBloqueoFlujo, BloqueoFlujo>();
+builder.Services.AddScoped<IRecursoAprobadorFlujo, RecursoAprobadorFlujo>();
+builder.Services.AddScoped<IValidadorDisponibilidadRecurso, ValidadorDisponibilidadRecurso>();
+builder.Services.AddScoped<IValidadorAprobacion, ValidadorAprobacion>();
 
-// OpenAPI
-builder.Services.AddOpenApi();
+// OpenAPI + Scalar, con el esquema Bearer para probar endpoints protegidos.
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer<EsquemaBearerTransformer>());
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+app.UseStatusCodePages(); // 401/403 sin cuerpo también salen como ProblemDetails
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -47,8 +134,12 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+// Permite usar WebApplicationFactory<Program> en las pruebas de integración.
+public partial class Program;

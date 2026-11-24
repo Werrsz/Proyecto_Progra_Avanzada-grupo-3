@@ -3,11 +3,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DA.Contexto;
 
-public class ContextoDb : DbContext
+public class ContextoDb(DbContextOptions<ContextoDb> options) : DbContext(options)
 {
-    public ContextoDb(DbContextOptions<ContextoDb> options) : base(options){}
-    
     public DbSet<Usuario> Usuarios => Set<Usuario>();
-    public DbSet<Rol>  Rols => Set<Rol>();
+    public DbSet<Rol> Roles => Set<Rol>();
     public DbSet<Recurso> Recursos => Set<Recurso>();
+    public DbSet<Caracteristica> Caracteristicas => Set<Caracteristica>();
+    public DbSet<RecursoCaracteristica> RecursoCaracteristicas => Set<RecursoCaracteristica>();
+    public DbSet<HorarioRecurso> HorariosRecurso => Set<HorarioRecurso>();
+    public DbSet<Bloqueo> Bloqueos => Set<Bloqueo>();
+    public DbSet<RecursoAprobador> RecursoAprobadores => Set<RecursoAprobador>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // Cada entidad se configura con Fluent API en DA/Configuraciones (IEntityTypeConfiguration<T>).
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ContextoDb).Assembly);
+    }
 }

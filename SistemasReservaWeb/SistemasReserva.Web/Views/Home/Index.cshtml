@@ -1,0 +1,95 @@
+@model InicioViewModel
+@{
+    ViewData["Title"] = "Inicio";
+    var primerNombre = (User.Identity?.Name ?? "").Split(' ').FirstOrDefault();
+    var esAdmin = User.IsInRole(Roles.Administrador);
+}
+
+<div class="bienvenida mb-4">
+    <div class="position-relative" style="z-index:1">
+        <h2 class="h3 mb-1">Hola, @primerNombre 👋</h2>
+        <p class="mb-3">Ingresó como <strong>@ViewData["RolActual"]</strong>. Estos son los recursos disponibles hoy.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="Recursos" asp-action="Index" class="btn btn-light">@Iconos.Svg("buscar") Explorar recursos</a>
+            @if (esAdmin)
+            {
+                <a asp-controller="Recursos" asp-action="Crear" class="btn btn-outline-light">@Iconos.Svg("mas") Nuevo recurso</a>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="tarjeta tarjeta-cuerpo indicador">
+            <span class="icono-caja tono-indigo">@Iconos.Svg("recursos")</span>
+            <div><div class="valor">@Model.TotalRecursos</div><div class="etiqueta">Recursos registrados</div></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="tarjeta tarjeta-cuerpo indicador">
+            <span class="icono-caja tono-verde">@Iconos.Svg("ok")</span>
+            <div><div class="valor">@Model.Activos</div><div class="etiqueta">Activos para reservar</div></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="tarjeta tarjeta-cuerpo indicador">
+            <span class="icono-caja tono-ambar">@Iconos.Svg("aprobar")</span>
+            <div><div class="valor">@Model.ConAprobacion</div><div class="etiqueta">Requieren aprobación</div></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="tarjeta tarjeta-cuerpo indicador">
+            <span class="icono-caja tono-rosa">@Iconos.Svg("personas")</span>
+            <div><div class="valor">@Model.CapacidadTotal</div><div class="etiqueta">Plazas en total</div></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="tarjeta h-100">
+            <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">@Iconos.Svg("recursos") Recursos por tipo</h3></div>
+            <div class="tarjeta-cuerpo">
+                @foreach (var (tipo, cantidad) in Model.PorTipo)
+                {
+                    var porcentaje = Model.TotalRecursos == 0 ? 0 : cantidad * 100 / Model.TotalRecursos;
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="d-flex align-items-center gap-2 fw-semibold">@Iconos.Svg(Iconos.DeTipo(tipo), "icono-sm") @Textos.Tipo(tipo)</span>
+                            <span class="text-suave">@cantidad</span>
+                        </div>
+                        <div class="barra-progreso"><span class="@Iconos.ColorTipo(tipo)" style="width:@porcentaje%;background:currentColor"></span></div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="tarjeta h-100">
+            <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">@Iconos.Svg("bloqueo") Próximos bloqueos</h3></div>
+            @if (Model.ProximosBloqueos.Count == 0)
+            {
+                <div class="vacio py-4">No hay bloqueos programados.</div>
+            }
+            else
+            {
+                <ul class="lista-limpia">
+                    @foreach (var (recurso, bloqueo) in Model.ProximosBloqueos)
+                    {
+                        <li class="fila-lista">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="icono-caja @Iconos.ColorTipo(recurso.Tipo)">@Iconos.Svg(Iconos.DeTipo(recurso.Tipo))</span>
+                                <div>
+                                    <a asp-controller="Recursos" asp-action="Detalle" asp-route-id="@recurso.IdRecurso" class="fw-semibold text-body text-decoration-none">@recurso.Nombre</a>
+                                    <div class="small text-suave">@bloqueo.Motivo</div>
+                                </div>
+                            </div>
+                            <span class="chip text-nowrap">@bloqueo.Inicio.ToString("dd MMM, HH:mm")</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
