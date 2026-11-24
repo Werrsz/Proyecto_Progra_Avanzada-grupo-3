@@ -1,40 +1,53 @@
+using Abstracciones.DTOs.Recurso;
+using Abstracciones.Excepciones;
 using Abstracciones.Interfaces.DA.IRecursoDA;
 using Abstracciones.Interfaces.Flujo.IRecursoFlujo;
-using Abstracciones.Modelos;
+using Abstracciones.Interfaces.Flujo.IValidadores;
+using Flujo.Mapeos;
 
 namespace Flujo.Implementaciones.RecursoFlujo;
 
-public class RecursoFlujo : IRecursoFlujo
+public class RecursoFlujo(IRecursoDa recursoDa, IValidadorAprobacion validadorAprobacion) : IRecursoFlujo
 {
-    private readonly IRecursoDa _recursoDa;
+    public async Task<List<RecursoRespuestaDto>> ListarTodos() =>
+        (await recursoDa.ListarTodos()).Select(r => r.ADto()).ToList();
 
-    public RecursoFlujo(IRecursoDa recursoDa)
+    public async Task<RecursoRespuestaDto> ObtenerRecurso(int idRecurso) =>
+        (await recursoDa.ObtenerRecurso(idRecurso) ?? throw NoEncontrado(idRecurso)).ADto();
+
+    public async Task<RecursoRespuestaDto> CrearRecurso(RecursoCrearDto dto)
     {
-        _recursoDa = recursoDa;
+        var recurso = dto.AEntidad();
+        if (await recursoDa.ExisteCodigo(recurso.Codigo))
+            throw new ConflictoException($"Ya existe un recurso con el código '{recurso.Codigo}'.");
+
+        // RN-09: si requiere aprobación, debe venir con al menos un aprobador responsable válido.
+        await validadorAprobacion.ValidarResponsables(
+            recurso.RequiereAprobacion, recurso.Aprobadores.Select(a => a.IdUsuario).ToList());
+
+        var creado = await recursoDa.CrearRecurso(recurso);
+        return await ObtenerRecurso(creado.IdRecurso);
     }
 
-    public async Task<List<Recurso>> ListarTodos()
+    public async Task<RecursoRespuestaDto> ModificarRecurso(int idRecurso, RecursoActualizarDto dto)
     {
-        return await _recursoDa.ListarTodos();
+        var recurso = dto.AEntidad();
+        if (await recursoDa.ExisteCodigo(recurso.Codigo, idRecurso))
+            throw new ConflictoException($"Ya existe un recurso con el código '{recurso.Codigo}'.");
+
+        if (await recursoDa.ObtenerRecurso(idRecurso) is null) throw NoEncontrado(idRecurso);
+
+        // RN-09: no puede pasar a requerir aprobación si no tiene responsables asignados.
+        await validadorAprobacion.ValidarRecursoConAprobacion(idRecurso, recurso.RequiereAprobacion);
+
+        _ = await recursoDa.ModificarRecurso(idRecurso, recurso) ?? throw NoEncontrado(idRecurso);
+        return await ObtenerRecurso(idRecurso);
     }
 
-    public async Task<Recurso> ObtenerRecurso(int id)
+    public async Task EliminarRecurso(int idRecurso)
     {
-        return await _recursoDa.ObtenerRecurso(id);
+        if (!await recursoDa.EliminarRecurso(idRecurso)) throw NoEncontrado(idRecurso);
     }
 
-    public async Task<Recurso> CrearRecurso(Recurso recurso)
-    {
-        return await _recursoDa.CrearRecurso(recurso);
-    }
-
-    public async Task<Recurso> ModificarRecurso(int id, Recurso recurso)
-    {
-        return await _recursoDa.ModificarRecurso(id, recurso);
-    }
-
-    public async Task<bool> EliminarRecurso(int id)
-    {
-        return await _recursoDa.EliminarRecurso(id);
-    }
+    private static NoEncontradoException NoEncontrado(int idRecurso) => new($"No existe el recurso {idRecurso}.");
 }
