@@ -3,19 +3,22 @@
 @{
     var controladorActual = ViewContext.RouteData.Values["controller"]?.ToString();
 }
-<ul class="navbar-nav me-auto">
+<nav class="menu-lateral">
     @foreach (var item in ServicioMenu.ObtenerItems(User))
     {
-        <li class="nav-item">
-            @if (item.Disponible)
-            {
-                <a class="nav-link @(item.Controlador == controladorActual ? "active" : "")"
-                   asp-controller="@item.Controlador" asp-action="@item.Accion">@item.Texto</a>
-            }
-            else
-            {
-                <span class="nav-link disabled" title="Módulo en desarrollo">@item.Texto</span>
-            }
-        </li>
+        if (item.Disponible)
+        {
+            <a class="enlace @(item.Controlador == controladorActual ? "activo" : "")"
+               aria-current="@(item.Controlador == controladorActual ? "page" : null)"
+               asp-controller="@item.Controlador" asp-action="@item.Accion">
+                @Iconos.Svg(item.Icono) @item.Texto
+            </a>
+        }
+        else
+        {
+            <span class="enlace deshabilitado" title="Módulo en desarrollo" aria-disabled="true">
+                @Iconos.Svg(item.Icono) @item.Texto <span class="pronto">Pronto</span>
+            </span>
+        }
     }
-</ul>
+</nav>

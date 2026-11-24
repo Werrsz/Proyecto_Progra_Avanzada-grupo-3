@@ -1,8 +1,11 @@
 @{
     ViewData["Title"] = "Acceso denegado";
 }
-<div class="alert alert-warning">
-    <h1 class="h4">Acceso denegado</h1>
-    <p class="mb-2">Su rol no tiene permiso para usar esta opción.</p>
-    <a asp-controller="Home" asp-action="Index" class="alert-link">Volver al inicio</a>
+<div class="tarjeta">
+    <div class="vacio">
+        <span class="icono-caja tono-rosa">@Iconos.Svg("candado", "icono-lg")</span>
+        <h2 class="h4 text-body">No tiene acceso a esta sección</h2>
+        <p class="mb-4">Su rol (@ViewData["RolActual"]) no tiene permiso para usar esta opción.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">@Iconos.Svg("inicio") Volver al inicio</a>
+    </div>
 </div>

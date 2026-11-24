@@ -5,233 +5,286 @@
     var esAdmin = User.IsInRole(Roles.Administrador);
     var nuevoHorario = new HorarioFormularioViewModel();
     var nuevoBloqueo = new BloqueoFormularioViewModel();
+    // Lunes a domingo.
+    var semana = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
+    static double Porcentaje(TimeOnly hora) => hora.ToTimeSpan().TotalMinutes / (24 * 60) * 100;
 }
-<div class="d-flex justify-content-between align-items-start mb-3">
-    <div>
-        <a asp-action="Index" class="small">&larr; Recursos</a>
-        <h1 class="h3 mb-1">@r.Codigo · @r.Nombre</h1>
-        <partial name="_EtiquetasRecurso" model="r" />
-        <p class="text-muted mt-2 mb-0">Capacidad: @r.Capacidad · @r.Ubicacion</p>
-    </div>
-    @if (esAdmin)
-    {
-        <div class="d-flex gap-2">
-            <a asp-action="Editar" asp-route-id="@r.IdRecurso" class="btn btn-outline-secondary">Editar</a>
-            <a asp-action="Eliminar" asp-route-id="@r.IdRecurso" class="btn btn-outline-danger">Eliminar</a>
+
+<a asp-action="Index" class="d-inline-flex align-items-center gap-1 small text-decoration-none mb-3">@Iconos.Svg("volver", "icono-sm") Recursos</a>
+
+@* ---------- Encabezado ---------- *@
+<div class="tarjeta tarjeta-cuerpo mb-4">
+    <div class="d-flex flex-wrap gap-3 align-items-start">
+        <span class="icono-caja @Iconos.ColorTipo(r.Tipo)" style="width:3.5rem;height:3.5rem">@Iconos.Svg(Iconos.DeTipo(r.Tipo), "icono-lg")</span>
+        <div class="flex-grow-1 min-w-0">
+            <div class="text-suave small font-monospace">@r.Codigo</div>
+            <h2 class="h4 mb-2">@r.Nombre</h2>
+            <div class="d-flex flex-wrap gap-3 text-suave small mb-2">
+                <span class="d-inline-flex align-items-center gap-1">@Iconos.Svg("ubicacion", "icono-sm") @(r.Ubicacion ?? "Sin ubicación")</span>
+                <span class="d-inline-flex align-items-center gap-1">@Iconos.Svg("personas", "icono-sm") Capacidad para @r.Capacidad</span>
+            </div>
+            <partial name="_EtiquetasRecurso" model="r" />
         </div>
-    }
+        @if (esAdmin)
+        {
+            <div class="d-flex gap-2">
+                <a asp-action="Editar" asp-route-id="@r.IdRecurso" class="btn btn-fantasma">@Iconos.Svg("editar") Editar</a>
+                <a asp-action="Eliminar" asp-route-id="@r.IdRecurso" class="btn btn-fantasma text-danger" aria-label="Eliminar">@Iconos.Svg("eliminar")</a>
+            </div>
+        }
+    </div>
 </div>
 
 <div class="row g-4">
-    @* ---------- Disponibilidad (RN-02) ---------- *@
-    <div class="col-lg-12">
-        <div class="card">
-            <div class="card-header fw-semibold">Consultar disponibilidad</div>
-            <div class="card-body">
+    <div class="col-xl-8">
+        @* ---------- Disponibilidad (RN-02) ---------- *@
+        <section class="tarjeta mb-4">
+            <div class="tarjeta-cabecera">
+                <h3 class="tarjeta-titulo">@Iconos.Svg("reloj") Consultar disponibilidad</h3>
+            </div>
+            <div class="tarjeta-cuerpo">
                 <form asp-action="Disponibilidad" asp-route-id="@r.IdRecurso" method="get" class="row g-2 align-items-end">
-                    <div class="col-md-3">
+                    <div class="col-sm-6 col-lg-3">
                         <label asp-for="Consulta.Fecha" class="form-label"></label>
                         <input asp-for="Consulta.Fecha" name="Fecha" type="date" class="form-control" />
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-6 col-sm-6 col-lg-3">
                         <label asp-for="Consulta.Desde" class="form-label"></label>
                         <input asp-for="Consulta.Desde" name="Desde" type="time" class="form-control" />
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-6 col-sm-6 col-lg-3">
                         <label asp-for="Consulta.Hasta" class="form-label"></label>
                         <input asp-for="Consulta.Hasta" name="Hasta" type="time" class="form-control" />
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-sm-6 col-lg-3">
                         <label asp-for="Consulta.Asistentes" class="form-label"></label>
                         <input asp-for="Consulta.Asistentes" name="Asistentes" class="form-control" min="1" />
                     </div>
-                    <div class="col-md-3 d-grid">
-                        <button type="submit" class="btn btn-outline-primary">Consultar</button>
+                    <div class="col-12 d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary">@Iconos.Svg("buscar", "icono-sm") Consultar disponibilidad</button>
                     </div>
                 </form>
                 @if (Model.ResultadoConsulta is { } resultado)
                 {
-                    <div class="alert @(resultado.Disponible ? "alert-success" : "alert-warning") mt-3 mb-0">
-                        @(resultado.Disponible ? "El recurso está disponible en ese horario." : resultado.Motivo)
+                    <div class="resultado-disponibilidad @(resultado.Disponible ? "si" : "no")" role="status">
+                        @Iconos.Svg(resultado.Disponible ? "ok" : "alerta")
+                        <span>@(resultado.Disponible ? "Disponible: el recurso se puede reservar en ese horario." : resultado.Motivo)</span>
                     </div>
                 }
             </div>
-        </div>
-    </div>
+        </section>
 
-    @* ---------- Horarios ---------- *@
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header fw-semibold">Horario de atención</div>
-            <ul class="list-group list-group-flush">
-                @foreach (var h in r.Horarios.OrderBy(h => ((int)h.DiaSemana + 6) % 7))
+        @* ---------- Horario semanal ---------- *@
+        <section class="tarjeta">
+            <div class="tarjeta-cabecera">
+                <h3 class="tarjeta-titulo">@Iconos.Svg("calendario") Horario de atención</h3>
+                @if (esAdmin)
                 {
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span>@Textos.Dia(h.DiaSemana): @h.HoraApertura.ToString("HH:mm") – @h.HoraCierre.ToString("HH:mm")</span>
-                        @if (esAdmin)
-                        {
-                            <form asp-action="EliminarHorario" asp-route-id="@r.IdRecurso" method="post" class="m-0">
-                                <input type="hidden" name="idHorario" value="@h.IdHorario" />
-                                <button type="submit" class="btn btn-sm btn-link text-danger">Quitar</button>
-                            </form>
-                        }
-                    </li>
+                    <button class="btn btn-sm btn-suave" type="button" data-bs-toggle="collapse" data-bs-target="#nuevoHorario" aria-expanded="false">@Iconos.Svg("mas", "icono-sm") Agregar</button>
                 }
-                @if (r.Horarios.Count == 0)
+            </div>
+            <div>
+                @foreach (var dia in semana)
                 {
-                    <li class="list-group-item text-muted">Sin horario: el recurso no se puede reservar.</li>
+                    var h = r.Horarios.FirstOrDefault(x => x.DiaSemana == dia);
+                    <div class="dia-semana @(h is null ? "cerrado" : "")">
+                        <span class="fw-semibold small">@Textos.Dia(dia)</span>
+                        <div class="franja" title="@(h is null ? "Cerrado" : $"{h.HoraApertura:HH:mm} – {h.HoraCierre:HH:mm}")">
+                            @if (h is not null)
+                            {
+                                <span style="left:@Porcentaje(h.HoraApertura).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%;width:@((Porcentaje(h.HoraCierre) - Porcentaje(h.HoraApertura)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"></span>
+                            }
+                        </div>
+                        <div class="d-flex align-items-center gap-1 small text-nowrap">
+                            @if (h is null)
+                            {
+                                <span class="text-suave">Cerrado</span>
+                            }
+                            else
+                            {
+                                <span>@h.HoraApertura.ToString("HH:mm") – @h.HoraCierre.ToString("HH:mm")</span>
+                                @if (esAdmin)
+                                {
+                                    <form asp-action="EliminarHorario" asp-route-id="@r.IdRecurso" method="post" class="m-0">
+                                        <input type="hidden" name="idHorario" value="@h.IdHorario" />
+                                        <button type="submit" class="boton-quitar" title="Quitar horario" aria-label="Quitar horario del @Textos.Dia(dia)">@Iconos.Svg("cerrar", "icono-sm")</button>
+                                    </form>
+                                }
+                            }
+                        </div>
+                    </div>
                 }
-            </ul>
+            </div>
             @if (esAdmin)
             {
-                <div class="card-body border-top">
-                    <form asp-action="CrearHorario" asp-route-id="@r.IdRecurso" method="post" class="row g-2 align-items-end">
-                        <div class="col-4">
-                            <label class="form-label small">Día</label>
-                            <select name="DiaSemana" asp-items="Textos.OpcionesDia()" class="form-select form-select-sm"></select>
+                <div class="collapse" id="nuevoHorario">
+                    <form asp-action="CrearHorario" asp-route-id="@r.IdRecurso" method="post" class="formulario-agregar row g-2 align-items-end m-0">
+                        <div class="col-sm-4">
+                            <label class="form-label">Día</label>
+                            <select name="DiaSemana" asp-items="Textos.OpcionesDia()" class="form-select"></select>
                         </div>
-                        <div class="col-3">
-                            <label class="form-label small">Apertura</label>
-                            <input name="HoraApertura" type="time" value="@nuevoHorario.HoraApertura.ToString("HH:mm")" class="form-control form-control-sm" />
+                        <div class="col-6 col-sm-3">
+                            <label class="form-label">Apertura</label>
+                            <input name="HoraApertura" type="time" value="@nuevoHorario.HoraApertura.ToString("HH:mm")" class="form-control" />
                         </div>
-                        <div class="col-3">
-                            <label class="form-label small">Cierre</label>
-                            <input name="HoraCierre" type="time" value="@nuevoHorario.HoraCierre.ToString("HH:mm")" class="form-control form-control-sm" />
+                        <div class="col-6 col-sm-3">
+                            <label class="form-label">Cierre</label>
+                            <input name="HoraCierre" type="time" value="@nuevoHorario.HoraCierre.ToString("HH:mm")" class="form-control" />
                         </div>
-                        <div class="col-2 d-grid">
-                            <button type="submit" class="btn btn-sm btn-primary">Agregar</button>
+                        <div class="col-sm-2 d-grid">
+                            <button type="submit" class="btn btn-primary">Guardar</button>
                         </div>
                     </form>
                 </div>
             }
-        </div>
+        </section>
     </div>
 
-    @* ---------- Bloqueos ---------- *@
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header fw-semibold">Bloqueos</div>
-            <ul class="list-group list-group-flush">
+    <div class="col-xl-4 d-flex flex-column gap-4">
+        @* ---------- Bloqueos ---------- *@
+        <section class="tarjeta">
+            <div class="tarjeta-cabecera">
+                <h3 class="tarjeta-titulo">@Iconos.Svg("bloqueo") Bloqueos</h3>
+                @if (esAdmin)
+                {
+                    <button class="btn btn-sm btn-suave" type="button" data-bs-toggle="collapse" data-bs-target="#nuevoBloqueo" aria-expanded="false">@Iconos.Svg("mas", "icono-sm") Agregar</button>
+                }
+            </div>
+            <ul class="lista-limpia">
                 @foreach (var b in r.Bloqueos)
                 {
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span>@b.Inicio.ToString("dd/MM/yyyy HH:mm") – @b.Fin.ToString("dd/MM/yyyy HH:mm")<br /><span class="small text-muted">@b.Motivo</span></span>
+                    <li class="fila-lista">
+                        <div class="small">
+                            <div class="fw-semibold">@b.Motivo</div>
+                            <div class="text-suave">@b.Inicio.ToString("dd/MM/yyyy HH:mm") – @b.Fin.ToString(b.Fin.Date == b.Inicio.Date ? "HH:mm" : "dd/MM/yyyy HH:mm")</div>
+                        </div>
                         @if (esAdmin)
                         {
                             <form asp-action="EliminarBloqueo" asp-route-id="@r.IdRecurso" method="post" class="m-0">
                                 <input type="hidden" name="idBloqueo" value="@b.IdBloqueo" />
-                                <button type="submit" class="btn btn-sm btn-link text-danger">Quitar</button>
+                                <button type="submit" class="boton-quitar" title="Quitar bloqueo" aria-label="Quitar bloqueo">@Iconos.Svg("cerrar", "icono-sm")</button>
                             </form>
                         }
                     </li>
                 }
                 @if (r.Bloqueos.Count == 0)
                 {
-                    <li class="list-group-item text-muted">Sin bloqueos.</li>
+                    <li class="fila-lista text-suave small">Sin bloqueos programados.</li>
                 }
             </ul>
             @if (esAdmin)
             {
-                <div class="card-body border-top">
-                    <form asp-action="CrearBloqueo" asp-route-id="@r.IdRecurso" method="post" class="row g-2 align-items-end">
-                        <div class="col-6">
-                            <label class="form-label small">Inicio</label>
-                            <input name="Inicio" type="datetime-local" value="@nuevoBloqueo.Inicio.ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" />
+                <div class="collapse" id="nuevoBloqueo">
+                    <form asp-action="CrearBloqueo" asp-route-id="@r.IdRecurso" method="post" class="formulario-agregar d-grid gap-2">
+                        <div>
+                            <label class="form-label">Inicio</label>
+                            <input name="Inicio" type="datetime-local" value="@nuevoBloqueo.Inicio.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
                         </div>
-                        <div class="col-6">
-                            <label class="form-label small">Fin</label>
-                            <input name="Fin" type="datetime-local" value="@nuevoBloqueo.Fin.ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" />
+                        <div>
+                            <label class="form-label">Fin</label>
+                            <input name="Fin" type="datetime-local" value="@nuevoBloqueo.Fin.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
                         </div>
-                        <div class="col-9">
-                            <input name="Motivo" class="form-control form-control-sm" placeholder="Motivo (p. ej. mantenimiento)" required maxlength="250" />
-                        </div>
-                        <div class="col-3 d-grid">
-                            <button type="submit" class="btn btn-sm btn-primary">Bloquear</button>
-                        </div>
+                        <input name="Motivo" class="form-control" placeholder="Motivo (p. ej. mantenimiento)" required maxlength="250" aria-label="Motivo" />
+                        <button type="submit" class="btn btn-primary">Bloquear</button>
                     </form>
                 </div>
             }
-        </div>
-    </div>
+        </section>
 
-    @* ---------- Características ---------- *@
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header fw-semibold">Características</div>
-            <ul class="list-group list-group-flush">
+        @* ---------- Características ---------- *@
+        <section class="tarjeta">
+            <div class="tarjeta-cabecera">
+                <h3 class="tarjeta-titulo">@Iconos.Svg("etiqueta") Características</h3>
+                @if (esAdmin && Model.CaracteristicasDisponibles.Count > 0)
+                {
+                    <button class="btn btn-sm btn-suave" type="button" data-bs-toggle="collapse" data-bs-target="#nuevaCaracteristica" aria-expanded="false">@Iconos.Svg("mas", "icono-sm") Agregar</button>
+                }
+            </div>
+            <div class="tarjeta-cuerpo d-flex flex-wrap gap-2">
                 @foreach (var c in r.Caracteristicas)
                 {
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span>@c.Nombre <span class="badge text-bg-light">× @c.Cantidad</span></span>
+                    <span class="chip chip-acento">
+                        @c.Nombre @if (c.Cantidad > 1) { <span>× @c.Cantidad</span> }
                         @if (esAdmin)
                         {
-                            <form asp-action="QuitarCaracteristica" asp-route-id="@r.IdRecurso" method="post" class="m-0">
+                            <form asp-action="QuitarCaracteristica" asp-route-id="@r.IdRecurso" method="post" class="d-inline m-0">
                                 <input type="hidden" name="idCaracteristica" value="@c.IdCaracteristica" />
-                                <button type="submit" class="btn btn-sm btn-link text-danger">Quitar</button>
+                                <button type="submit" class="boton-quitar p-0 ms-1" style="color:inherit" aria-label="Quitar @c.Nombre">@Iconos.Svg("cerrar", "icono-sm")</button>
                             </form>
                         }
-                    </li>
+                    </span>
                 }
                 @if (r.Caracteristicas.Count == 0)
                 {
-                    <li class="list-group-item text-muted">Sin características registradas.</li>
+                    <span class="text-suave small">Sin características registradas.</span>
                 }
-            </ul>
+            </div>
             @if (esAdmin && Model.CaracteristicasDisponibles.Count > 0)
             {
-                <div class="card-body border-top">
-                    <form asp-action="AsignarCaracteristica" asp-route-id="@r.IdRecurso" method="post" class="row g-2 align-items-end">
+                <div class="collapse" id="nuevaCaracteristica">
+                    <form asp-action="AsignarCaracteristica" asp-route-id="@r.IdRecurso" method="post" class="formulario-agregar row g-2 align-items-end m-0">
                         <div class="col-7">
-                            <select name="IdCaracteristica" asp-items="Model.CaracteristicasDisponibles" class="form-select form-select-sm"></select>
+                            <label class="form-label">Característica</label>
+                            <select name="IdCaracteristica" asp-items="Model.CaracteristicasDisponibles" class="form-select"></select>
                         </div>
-                        <div class="col-2">
-                            <input name="Cantidad" type="number" min="1" max="1000" value="1" class="form-control form-control-sm" />
+                        <div class="col-5">
+                            <label class="form-label">Cantidad</label>
+                            <input name="Cantidad" type="number" min="1" max="1000" value="1" class="form-control" />
                         </div>
-                        <div class="col-3 d-grid">
-                            <button type="submit" class="btn btn-sm btn-primary">Asignar</button>
+                        <div class="col-12 d-grid">
+                            <button type="submit" class="btn btn-primary">Asignar</button>
                         </div>
                     </form>
                 </div>
             }
-        </div>
-    </div>
+        </section>
 
-    @* ---------- Aprobadores (RN-09) ---------- *@
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header fw-semibold">Aprobadores responsables</div>
-            <ul class="list-group list-group-flush">
+        @* ---------- Aprobadores (RN-09) ---------- *@
+        <section class="tarjeta">
+            <div class="tarjeta-cabecera">
+                <h3 class="tarjeta-titulo">@Iconos.Svg("aprobador") Aprobadores</h3>
+                @if (esAdmin && Model.AprobadoresDisponibles.Count > 0)
+                {
+                    <button class="btn btn-sm btn-suave" type="button" data-bs-toggle="collapse" data-bs-target="#nuevoAprobador" aria-expanded="false">@Iconos.Svg("mas", "icono-sm") Agregar</button>
+                }
+            </div>
+            <ul class="lista-limpia">
                 @foreach (var a in r.Aprobadores)
                 {
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span>@a.Nombre <span class="small text-muted">@a.Correo</span></span>
+                    var ini = string.Concat(a.Nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])).ToUpperInvariant();
+                    <li class="fila-lista">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span class="avatar">@ini</span>
+                            <div class="small lh-sm min-w-0">
+                                <div class="fw-semibold text-truncate">@a.Nombre</div>
+                                <div class="text-suave text-truncate">@a.Correo</div>
+                            </div>
+                        </div>
                         @if (esAdmin)
                         {
                             <form asp-action="QuitarAprobador" asp-route-id="@r.IdRecurso" method="post" class="m-0">
                                 <input type="hidden" name="idUsuario" value="@a.IdUsuario" />
-                                <button type="submit" class="btn btn-sm btn-link text-danger">Quitar</button>
+                                <button type="submit" class="boton-quitar" title="Quitar aprobador" aria-label="Quitar a @a.Nombre">@Iconos.Svg("cerrar", "icono-sm")</button>
                             </form>
                         }
                     </li>
                 }
                 @if (r.Aprobadores.Count == 0)
                 {
-                    <li class="list-group-item text-muted">@(r.RequiereAprobacion ? "Falta asignar un aprobador (RN-09)." : "No requiere aprobación.")</li>
+                    <li class="fila-lista small @(r.RequiereAprobacion ? "text-danger" : "text-suave")">
+                        @(r.RequiereAprobacion ? "Falta asignar un aprobador (RN-09)." : "No requiere aprobación.")
+                    </li>
                 }
             </ul>
             @if (esAdmin && Model.AprobadoresDisponibles.Count > 0)
             {
-                <div class="card-body border-top">
-                    <form asp-action="AsignarAprobador" asp-route-id="@r.IdRecurso" method="post" class="row g-2 align-items-end">
-                        <div class="col-9">
-                            <select name="idUsuario" asp-items="Model.AprobadoresDisponibles" class="form-select form-select-sm"></select>
-                        </div>
-                        <div class="col-3 d-grid">
-                            <button type="submit" class="btn btn-sm btn-primary">Asignar</button>
-                        </div>
+                <div class="collapse" id="nuevoAprobador">
+                    <form asp-action="AsignarAprobador" asp-route-id="@r.IdRecurso" method="post" class="formulario-agregar d-grid gap-2">
+                        <select name="idUsuario" asp-items="Model.AprobadoresDisponibles" class="form-select" aria-label="Aprobador"></select>
+                        <button type="submit" class="btn btn-primary">Asignar</button>
                     </form>
                 </div>
             }
-        </div>
+        </section>
     </div>
 </div>

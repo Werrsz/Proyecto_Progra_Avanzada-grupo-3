@@ -3,81 +3,88 @@
     ViewData["Title"] = "Recursos";
     var esAdmin = User.IsInRole(Roles.Administrador);
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 m-0">Recursos</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <h2 class="h4 mb-1">Catálogo de recursos</h2>
+        <p class="text-suave mb-0">Salas, laboratorios y equipo audiovisual disponibles para reservar.</p>
+    </div>
     @if (esAdmin)
     {
-        <a asp-action="Crear" class="btn btn-primary">Nuevo recurso</a>
+        <a asp-action="Crear" class="btn btn-primary">@Iconos.Svg("mas") Nuevo recurso</a>
     }
 </div>
 
-<form asp-action="Index" method="get" class="row g-2 mb-3">
-    <div class="col-md-5">
-        <input name="busqueda" value="@Model.Busqueda" class="form-control" placeholder="Buscar por código, nombre o ubicación" />
-    </div>
-    <div class="col-md-3">
-        <select name="tipo" class="form-select" asp-items="@(new SelectList(Textos.OpcionesTipo(), "Value", "Text", Model.Tipo?.ToString()))">
+<form asp-action="Index" method="get" class="tarjeta tarjeta-cuerpo mb-4">
+    <div class="barra-filtros">
+        <div class="campo-icono">
+            @Iconos.Svg("buscar")
+            <input name="busqueda" value="@Model.Busqueda" class="form-control" placeholder="Buscar por código, nombre o ubicación" aria-label="Buscar" />
+        </div>
+        <select name="tipo" class="form-select" aria-label="Tipo" asp-items="@(new SelectList(Textos.OpcionesTipo(), "Value", "Text", Model.Tipo?.ToString()))">
             <option value="">Todos los tipos</option>
         </select>
-    </div>
-    <div class="col-md-3">
-        <select name="orden" class="form-select" asp-items="@(new SelectList(RecursosIndiceViewModel.OpcionesOrden, "Value", "Text", Model.Orden))"></select>
-    </div>
-    <div class="col-md-1 d-grid">
-        <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+        <select name="orden" class="form-select" aria-label="Orden" asp-items="@(new SelectList(RecursosIndiceViewModel.OpcionesOrden, "Value", "Text", Model.Orden))"></select>
+        <button type="submit" class="btn btn-suave">@Iconos.Svg("filtro") Aplicar</button>
     </div>
 </form>
 
 @if (Model.Recursos.Count == 0)
 {
-    <div class="alert alert-info">No hay recursos que coincidan con la búsqueda.</div>
+    <div class="tarjeta vacio">
+        <span class="icono-caja tono-indigo">@Iconos.Svg("buscar", "icono-lg")</span>
+        <h3 class="h5 text-body">Sin resultados</h3>
+        <p class="mb-3">No hay recursos que coincidan con la búsqueda.</p>
+        <a asp-action="Index" class="btn btn-fantasma">Limpiar filtros</a>
+    </div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr>
-                    <th>Código</th>
-                    <th>Nombre</th>
-                    <th>Ubicación</th>
-                    <th class="text-end">Capacidad</th>
-                    <th></th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var recurso in Model.Recursos)
-                {
-                    <tr>
-                        <td class="fw-semibold">@recurso.Codigo</td>
-                        <td>@recurso.Nombre</td>
-                        <td>@recurso.Ubicacion</td>
-                        <td class="text-end">@recurso.Capacidad</td>
-                        <td><partial name="_EtiquetasRecurso" model="recurso" /></td>
-                        <td class="text-end text-nowrap">
-                            <a asp-action="Detalle" asp-route-id="@recurso.IdRecurso" class="btn btn-sm btn-outline-primary">Ver</a>
-                            @if (esAdmin)
-                            {
-                                <a asp-action="Editar" asp-route-id="@recurso.IdRecurso" class="btn btn-sm btn-outline-secondary">Editar</a>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+    <div class="row g-3 mb-4">
+        @foreach (var recurso in Model.Recursos)
+        {
+            <div class="col-md-6 col-xl-4">
+                <article class="tarjeta recurso-tarjeta @(recurso.Activo ? "" : "inactivo")">
+                    <div class="tarjeta-cuerpo">
+                        <div class="d-flex gap-3 mb-3">
+                            <span class="icono-caja @Iconos.ColorTipo(recurso.Tipo)">@Iconos.Svg(Iconos.DeTipo(recurso.Tipo))</span>
+                            <div class="min-w-0">
+                                <div class="codigo">@recurso.Codigo</div>
+                                <a asp-action="Detalle" asp-route-id="@recurso.IdRecurso" class="nombre d-block text-truncate">@recurso.Nombre</a>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-column gap-1 mb-3">
+                            <span class="dato">@Iconos.Svg("ubicacion", "icono-sm") @(recurso.Ubicacion ?? "Sin ubicación")</span>
+                            <span class="dato">@Iconos.Svg("personas", "icono-sm") Capacidad para @recurso.Capacidad</span>
+                        </div>
+                        <partial name="_EtiquetasRecurso" model="recurso" />
+                    </div>
+                    <div class="pie">
+                        <a asp-action="Detalle" asp-route-id="@recurso.IdRecurso" class="btn btn-sm btn-suave flex-fill">Ver detalle</a>
+                        @if (esAdmin)
+                        {
+                            <a asp-action="Editar" asp-route-id="@recurso.IdRecurso" class="btn btn-sm btn-fantasma" title="Editar" aria-label="Editar @recurso.Nombre">@Iconos.Svg("editar", "icono-sm")</a>
+                        }
+                    </div>
+                </article>
+            </div>
+        }
     </div>
 
-    <nav class="d-flex justify-content-between align-items-center" aria-label="Paginación">
-        <span class="text-muted small">@Model.TotalRegistros recursos · página @Model.Pagina de @Model.TotalPaginas</span>
-        <ul class="pagination m-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="text-suave small">@Model.TotalRegistros recursos · página @Model.Pagina de @Model.TotalPaginas</span>
+        <nav class="paginacion" aria-label="Paginación">
             @for (var p = 1; p <= Model.TotalPaginas; p++)
             {
-                <li class="page-item @(p == Model.Pagina ? "active" : "")">
-                    <a class="page-link" asp-action="Index" asp-route-busqueda="@Model.Busqueda" asp-route-tipo="@Model.Tipo"
+                if (p == Model.Pagina)
+                {
+                    <span class="actual" aria-current="page">@p</span>
+                }
+                else
+                {
+                    <a asp-action="Index" asp-route-busqueda="@Model.Busqueda" asp-route-tipo="@Model.Tipo"
                        asp-route-orden="@Model.Orden" asp-route-pagina="@p">@p</a>
-                </li>
+                }
             }
-        </ul>
-    </nav>
+        </nav>
+    </div>
 }

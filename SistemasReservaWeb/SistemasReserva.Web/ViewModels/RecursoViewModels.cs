@@ -6,7 +6,7 @@ namespace SistemasReserva.Web.ViewModels;
 
 public class RecursosIndiceViewModel
 {
-    public const int TamanoPagina = 6;
+    public const int TamanoPagina = 9;
 
     public List<RecursoApi> Recursos { get; set; } = [];
     public string? Busqueda { get; set; }
@@ -53,9 +53,12 @@ public class RecursoFormularioViewModel
 
     public bool Activo { get; set; } = true;
 
-    /// <summary>Solo al crear: aprobadores responsables (RN-09). Al editar se gestionan en el detalle.</summary>
+    /// <summary>
+    /// Solo al crear: aprobadores responsables (RN-09). Al editar se gestionan en el detalle.
+    /// Es anulable para que MVC no la marque como obligatoria; la regla la valida el API.
+    /// </summary>
     [Display(Name = "Aprobadores responsables")]
-    public List<int> IdAprobadores { get; set; } = [];
+    public List<int>? IdAprobadores { get; set; }
 
     public List<SelectListItem> AprobadoresDisponibles { get; set; } = [];
 

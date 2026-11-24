@@ -89,7 +89,7 @@ public class RecursosController(IApiRecursosCliente api) : Controller
                 var creado = await api.Crear(new
                 {
                     modelo.Codigo, modelo.Nombre, modelo.Tipo, modelo.Capacidad, modelo.Ubicacion,
-                    modelo.RequiereAprobacion, modelo.IdAprobadores
+                    modelo.RequiereAprobacion, IdAprobadores = modelo.IdAprobadores ?? []
                 });
                 TempData["Exito"] = $"Recurso {creado.Codigo} creado.";
                 return RedirectToAction(nameof(Detalle), new { id = creado.IdRecurso });

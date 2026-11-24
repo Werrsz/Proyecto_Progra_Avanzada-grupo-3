@@ -1,14 +1,25 @@
-@if (TempData["Exito"] is string exito)
-{
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        @exito
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-    </div>
+@{
+    var exito = TempData["Exito"] as string;
+    var error = TempData["Error"] as string;
 }
-@if (TempData["Error"] is string error)
+@if (exito is not null || error is not null)
 {
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        @error
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    <div class="contenedor-avisos" role="status" aria-live="polite">
+        @if (exito is not null)
+        {
+            <div class="aviso">
+                <span class="icono-caja tono-verde">@Iconos.Svg("ok", "icono-sm")</span>
+                <div class="texto">@exito</div>
+                <button type="button" class="boton-quitar" data-cerrar-aviso aria-label="Cerrar">@Iconos.Svg("cerrar", "icono-sm")</button>
+            </div>
+        }
+        @if (error is not null)
+        {
+            <div class="aviso">
+                <span class="icono-caja tono-rosa">@Iconos.Svg("alerta", "icono-sm")</span>
+                <div class="texto">@error</div>
+                <button type="button" class="boton-quitar" data-cerrar-aviso aria-label="Cerrar">@Iconos.Svg("cerrar", "icono-sm")</button>
+            </div>
+        }
     </div>
 }

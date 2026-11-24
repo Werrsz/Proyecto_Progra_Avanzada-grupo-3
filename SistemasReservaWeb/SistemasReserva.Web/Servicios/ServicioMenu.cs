@@ -3,7 +3,7 @@ using SistemasReserva.Web.Seguridad;
 
 namespace SistemasReserva.Web.Servicios;
 
-public record ItemMenu(string Texto, string Controlador, string Accion, bool Disponible = true);
+public record ItemMenu(string Texto, string Icono, string Controlador, string Accion, bool Disponible = true);
 
 public interface IServicioMenu
 {
@@ -18,12 +18,13 @@ public class ServicioMenu : IServicioMenu
 {
     private static readonly (ItemMenu Item, string[] Roles)[] Items =
     [
-        (new ItemMenu("Recursos", "Recursos", "Index"), [Roles.Administrador, Roles.Aprobador, Roles.Usuario, Roles.Recepcion]),
-        (new ItemMenu("Mis reservas", "Reservas", "Index", Disponible: false), [Roles.Usuario, Roles.Aprobador, Roles.Administrador]),
-        (new ItemMenu("Aprobaciones", "Aprobaciones", "Index", Disponible: false), [Roles.Aprobador, Roles.Administrador]),
-        (new ItemMenu("Recepción", "Recepcion", "Index", Disponible: false), [Roles.Recepcion, Roles.Administrador]),
-        (new ItemMenu("Sanciones", "Sanciones", "Index", Disponible: false), [Roles.Administrador]),
-        (new ItemMenu("Usuarios", "Usuarios", "Index", Disponible: false), [Roles.Administrador])
+        (new ItemMenu("Inicio", "inicio", "Home", "Index"), [Roles.Administrador, Roles.Aprobador, Roles.Usuario, Roles.Recepcion]),
+        (new ItemMenu("Recursos", "recursos", "Recursos", "Index"), [Roles.Administrador, Roles.Aprobador, Roles.Usuario, Roles.Recepcion]),
+        (new ItemMenu("Mis reservas", "calendario", "Reservas", "Index", Disponible: false), [Roles.Usuario, Roles.Aprobador, Roles.Administrador]),
+        (new ItemMenu("Aprobaciones", "aprobar", "Aprobaciones", "Index", Disponible: false), [Roles.Aprobador, Roles.Administrador]),
+        (new ItemMenu("Recepción", "recepcion", "Recepcion", "Index", Disponible: false), [Roles.Recepcion, Roles.Administrador]),
+        (new ItemMenu("Sanciones", "sancion", "Sanciones", "Index", Disponible: false), [Roles.Administrador]),
+        (new ItemMenu("Usuarios", "usuarios", "Usuarios", "Index", Disponible: false), [Roles.Administrador])
     ];
 
     public IReadOnlyList<ItemMenu> ObtenerItems(ClaimsPrincipal usuario) =>

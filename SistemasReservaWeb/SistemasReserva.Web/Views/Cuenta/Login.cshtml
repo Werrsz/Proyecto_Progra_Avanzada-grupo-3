@@ -1,31 +1,70 @@
 @model LoginViewModel
 @{
     ViewData["Title"] = "Iniciar sesión";
+    Layout = "_LayoutPublico";
 }
-<div class="row justify-content-center">
-    <div class="col-md-5 col-lg-4">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h1 class="h4 mb-3">Iniciar sesión</h1>
-                <form asp-action="Login" method="post" novalidate>
-                    <input asp-for="ReturnUrl" type="hidden" />
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+<div class="login-shell">
+    <section class="login-panel">
+        <div class="d-flex align-items-center gap-2 fw-bold">
+            <span class="marca-logo">@Iconos.Svg("calendario", "icono-sm")</span>
+            Reservas Universitarias
+        </div>
 
-                    <div class="mb-3">
-                        <label asp-for="Correo" class="form-label"></label>
-                        <input asp-for="Correo" class="form-control" autocomplete="username" autofocus />
-                        <span asp-validation-for="Correo" class="text-danger small"></span>
-                    </div>
-                    <div class="mb-3">
-                        <label asp-for="Contrasena" class="form-label"></label>
-                        <input asp-for="Contrasena" class="form-control" autocomplete="current-password" />
-                        <span asp-validation-for="Contrasena" class="text-danger small"></span>
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">Entrar</button>
-                </form>
+        <div>
+            <h2 class="mb-4">Salas, laboratorios y equipo audiovisual en un solo lugar.</h2>
+            <div class="rasgo">
+                <span class="icono-caja">@Iconos.Svg("reloj", "icono-sm")</span>
+                <div><strong class="text-white">Disponibilidad al instante</strong><br />Consulte horarios, bloqueos y capacidad antes de reservar.</div>
+            </div>
+            <div class="rasgo">
+                <span class="icono-caja">@Iconos.Svg("aprobar", "icono-sm")</span>
+                <div><strong class="text-white">Aprobaciones claras</strong><br />Cada recurso tiene responsables asignados.</div>
+            </div>
+            <div class="rasgo">
+                <span class="icono-caja">@Iconos.Svg("candado", "icono-sm")</span>
+                <div><strong class="text-white">Acceso por rol</strong><br />Cada persona ve solo lo que le corresponde.</div>
             </div>
         </div>
-    </div>
+
+        <div class="small opacity-75">SC-701 Programación Avanzada en Web · Grupo 3</div>
+    </section>
+
+    <section class="login-formulario">
+        <div class="caja">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <span class="marca-logo d-lg-none">@Iconos.Svg("calendario", "icono-sm")</span>
+                <button type="button" class="btn btn-icono btn-fantasma ms-auto" data-cambiar-tema aria-label="Cambiar entre modo claro y oscuro">
+                    <span class="solo-claro">@Iconos.Svg("luna")</span><span class="solo-oscuro">@Iconos.Svg("sol")</span>
+                </button>
+            </div>
+
+            <h1 class="h3 mb-1">Bienvenido de nuevo</h1>
+            <p class="text-suave mb-4">Ingrese con su correo institucional.</p>
+
+            <form asp-action="Login" method="post" novalidate>
+                <input asp-for="ReturnUrl" type="hidden" />
+                <div asp-validation-summary="ModelOnly" class="alerta-error mb-3" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Correo" class="form-label"></label>
+                    <div class="campo-icono">
+                        @Iconos.Svg("usuarios")
+                        <input asp-for="Correo" class="form-control form-control-lg" placeholder="nombre@reservas.test" autocomplete="username" autofocus />
+                    </div>
+                    <span asp-validation-for="Correo" class="text-danger"></span>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="Contrasena" class="form-label"></label>
+                    <div class="campo-icono">
+                        @Iconos.Svg("candado")
+                        <input asp-for="Contrasena" class="form-control form-control-lg" placeholder="••••••••" autocomplete="current-password" />
+                    </div>
+                    <span asp-validation-for="Contrasena" class="text-danger"></span>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg w-100">Entrar</button>
+            </form>
+        </div>
+    </section>
 </div>
 
 @section Scripts {
