@@ -3,4 +3,5 @@
   <Project Path="DA/DA.csproj" />
   <Project Path="Flujo/Flujo.csproj" />
   <Project Path="SistemasReserva.API/SistemasReserva.API.csproj" />
+  <Project Path="SistemasReserva.Pruebas/SistemasReserva.Pruebas.csproj" />
 </Solution>
