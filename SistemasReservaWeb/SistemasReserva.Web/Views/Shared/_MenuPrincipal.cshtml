@@ -1,0 +1,21 @@
+@using SistemasReserva.Web.Servicios
+@inject IServicioMenu ServicioMenu
+@{
+    var controladorActual = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+<ul class="navbar-nav me-auto">
+    @foreach (var item in ServicioMenu.ObtenerItems(User))
+    {
+        <li class="nav-item">
+            @if (item.Disponible)
+            {
+                <a class="nav-link @(item.Controlador == controladorActual ? "active" : "")"
+                   asp-controller="@item.Controlador" asp-action="@item.Accion">@item.Texto</a>
+            }
+            else
+            {
+                <span class="nav-link disabled" title="Módulo en desarrollo">@item.Texto</span>
+            }
+        </li>
+    }
+</ul>

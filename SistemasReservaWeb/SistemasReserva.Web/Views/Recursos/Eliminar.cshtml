@@ -1,0 +1,14 @@
+@model RecursoApi
+@{
+    ViewData["Title"] = $"Eliminar {Model.Codigo}";
+}
+<div class="card border-danger">
+    <div class="card-body">
+        <h1 class="h4">¿Eliminar el recurso @Model.Codigo?</h1>
+        <p>Se eliminarán también sus horarios, bloqueos, características y aprobadores. Si solo quiere dejar de usarlo, edítelo y desmarque <em>Activo</em>.</p>
+        <form asp-action="Eliminar" asp-route-id="@Model.IdRecurso" method="post" class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger">Eliminar definitivamente</button>
+            <a asp-action="Detalle" asp-route-id="@Model.IdRecurso" class="btn btn-outline-secondary">Cancelar</a>
+        </form>
+    </div>
+</div>

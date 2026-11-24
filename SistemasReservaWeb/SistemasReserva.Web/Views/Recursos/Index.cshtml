@@ -1,0 +1,83 @@
+@model RecursosIndiceViewModel
+@{
+    ViewData["Title"] = "Recursos";
+    var esAdmin = User.IsInRole(Roles.Administrador);
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 m-0">Recursos</h1>
+    @if (esAdmin)
+    {
+        <a asp-action="Crear" class="btn btn-primary">Nuevo recurso</a>
+    }
+</div>
+
+<form asp-action="Index" method="get" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input name="busqueda" value="@Model.Busqueda" class="form-control" placeholder="Buscar por código, nombre o ubicación" />
+    </div>
+    <div class="col-md-3">
+        <select name="tipo" class="form-select" asp-items="@(new SelectList(Textos.OpcionesTipo(), "Value", "Text", Model.Tipo?.ToString()))">
+            <option value="">Todos los tipos</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select name="orden" class="form-select" asp-items="@(new SelectList(RecursosIndiceViewModel.OpcionesOrden, "Value", "Text", Model.Orden))"></select>
+    </div>
+    <div class="col-md-1 d-grid">
+        <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+    </div>
+</form>
+
+@if (Model.Recursos.Count == 0)
+{
+    <div class="alert alert-info">No hay recursos que coincidan con la búsqueda.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Nombre</th>
+                    <th>Ubicación</th>
+                    <th class="text-end">Capacidad</th>
+                    <th></th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var recurso in Model.Recursos)
+                {
+                    <tr>
+                        <td class="fw-semibold">@recurso.Codigo</td>
+                        <td>@recurso.Nombre</td>
+                        <td>@recurso.Ubicacion</td>
+                        <td class="text-end">@recurso.Capacidad</td>
+                        <td><partial name="_EtiquetasRecurso" model="recurso" /></td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Detalle" asp-route-id="@recurso.IdRecurso" class="btn btn-sm btn-outline-primary">Ver</a>
+                            @if (esAdmin)
+                            {
+                                <a asp-action="Editar" asp-route-id="@recurso.IdRecurso" class="btn btn-sm btn-outline-secondary">Editar</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="d-flex justify-content-between align-items-center" aria-label="Paginación">
+        <span class="text-muted small">@Model.TotalRegistros recursos · página @Model.Pagina de @Model.TotalPaginas</span>
+        <ul class="pagination m-0">
+            @for (var p = 1; p <= Model.TotalPaginas; p++)
+            {
+                <li class="page-item @(p == Model.Pagina ? "active" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-busqueda="@Model.Busqueda" asp-route-tipo="@Model.Tipo"
+                       asp-route-orden="@Model.Orden" asp-route-pagina="@p">@p</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

@@ -1,0 +1,11 @@
+@model RecursoApi
+@* Parcial reutilizada en el listado y en el detalle. *@
+<span class="badge text-bg-secondary">@Textos.Tipo(Model.Tipo)</span>
+@if (Model.RequiereAprobacion)
+{
+    <span class="badge text-bg-warning">Requiere aprobación</span>
+}
+@if (!Model.Activo)
+{
+    <span class="badge text-bg-danger">Inactivo</span>
+}

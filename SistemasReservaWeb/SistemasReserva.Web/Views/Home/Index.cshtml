@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "Inicio";
+}
+<div class="p-4 mb-4 bg-light rounded-3">
+    <h1 class="h3">Hola, @User.Identity?.Name</h1>
+    <p class="mb-0 text-muted">Ingresó con el rol <strong>@ViewData["RolActual"]</strong>. Use el menú para ir a los módulos disponibles para su rol.</p>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5 card-title">Recursos</h2>
+                <p class="card-text">Salas, laboratorios y equipo audiovisual con su horario, características y disponibilidad.</p>
+                <a class="btn btn-primary" asp-controller="Recursos" asp-action="Index">Ver recursos</a>
+            </div>
+        </div>
+    </div>
+</div>

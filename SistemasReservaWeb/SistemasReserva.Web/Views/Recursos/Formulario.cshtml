@@ -1,0 +1,71 @@
+@model RecursoFormularioViewModel
+@{
+    ViewData["Title"] = Model.EsEdicion ? $"Editar {Model.Codigo}" : "Nuevo recurso";
+}
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<form asp-action="@(Model.EsEdicion ? "Editar" : "Crear")" asp-route-id="@(Model.EsEdicion ? Model.IdRecurso : null)" method="post" class="card card-body">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label asp-for="Codigo" class="form-label"></label>
+            <input asp-for="Codigo" class="form-control" />
+            <span asp-validation-for="Codigo" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Nombre" class="form-label"></label>
+            <input asp-for="Nombre" class="form-control" />
+            <span asp-validation-for="Nombre" class="text-danger small"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="Tipo" class="form-label"></label>
+            <select asp-for="Tipo" asp-items="Textos.OpcionesTipo()" class="form-select"></select>
+            <span asp-validation-for="Tipo" class="text-danger small"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="Capacidad" class="form-label"></label>
+            <input asp-for="Capacidad" class="form-control" min="1" max="1000" />
+            <span asp-validation-for="Capacidad" class="text-danger small"></span>
+        </div>
+        <div class="col-md-9">
+            <label asp-for="Ubicacion" class="form-label"></label>
+            <input asp-for="Ubicacion" class="form-control" />
+            <span asp-validation-for="Ubicacion" class="text-danger small"></span>
+        </div>
+        <div class="col-md-4">
+            <div class="form-check">
+                <input asp-for="RequiereAprobacion" class="form-check-input" />
+                <label asp-for="RequiereAprobacion" class="form-check-label"></label>
+            </div>
+            @if (Model.EsEdicion)
+            {
+                <div class="form-check">
+                    <input asp-for="Activo" class="form-check-input" />
+                    <label asp-for="Activo" class="form-check-label"></label>
+                </div>
+            }
+        </div>
+        @if (!Model.EsEdicion)
+        {
+            <div class="col-md-8">
+                <label asp-for="IdAprobadores" class="form-label"></label>
+                <select asp-for="IdAprobadores" asp-items="Model.AprobadoresDisponibles" class="form-select" multiple size="3"></select>
+                <div class="form-text">RN-09: obligatorio si el recurso requiere aprobación (solo usuarios con rol Aprobador).</div>
+            </div>
+        }
+        else
+        {
+            <div class="col-md-8 form-text">Los aprobadores, horarios, bloqueos y características se gestionan en el detalle del recurso.</div>
+        }
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <a asp-action="@(Model.EsEdicion ? "Detalle" : "Index")" asp-route-id="@(Model.EsEdicion ? Model.IdRecurso : null)" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
