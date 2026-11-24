@@ -5,58 +5,37 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DA.Implementaciones.RolDa;
 
-public class RolDa : IRolDa
+public class RolDa(ContextoDb contexto) : IRolDa
 {
-    private readonly ContextoDb _contexto;
-    public RolDa(ContextoDb contexto) => _contexto = contexto;
-
     public async Task<List<Rol>> ListarTodos() =>
-        await _contexto.Rols.AsNoTracking().ToListAsync();
+        await contexto.Roles.AsNoTracking().OrderBy(r => r.Nombre).ToListAsync();
 
-    public async Task<Rol> ObtenerRol(int idRol) =>
-        await _contexto.Rols.AsNoTracking().FirstOrDefaultAsync(x => x.IdRol == idRol)
-        ?? throw new Exception("Rol no encontrado");
+    public async Task<Rol?> ObtenerRol(int idRol) =>
+        await contexto.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.IdRol == idRol);
+
+    public async Task<bool> ExisteNombre(string nombre, int? excluirIdRol = null) =>
+        await contexto.Roles.AnyAsync(r => r.Nombre == nombre && r.IdRol != excluirIdRol);
+
+    public async Task<bool> TieneUsuarios(int idRol) =>
+        await contexto.Usuarios.AnyAsync(u => u.IdRol == idRol);
 
     public async Task<Rol> CrearRol(Rol rol)
     {
-        _contexto.Rols.Add(rol);
-        await _contexto.SaveChangesAsync();
+        contexto.Roles.Add(rol);
+        await contexto.SaveChangesAsync();
         return rol;
     }
 
-    public async Task<Rol> ModificarRol(int id, Rol rol)
+    public async Task<Rol?> ModificarRol(int idRol, Rol rol)
     {
-        try
-        {
-            var rolModificar = await _contexto.Rols.FindAsync(id);
-            if (rolModificar is null) throw new Exception("Rol no encontrado");
+        var existente = await contexto.Roles.FindAsync(idRol);
+        if (existente is null) return null;
 
-            rolModificar.Nombre = rol.Nombre;
-            await _contexto.SaveChangesAsync();
-            return rolModificar;
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e.Message);
-            throw new Exception("Error al modificar rol", e);
-        }
+        existente.Nombre = rol.Nombre;
+        await contexto.SaveChangesAsync();
+        return existente;
     }
 
-    public async Task<bool> EliminarRol(int idRol)
-    {
-        try
-        {
-            var rolEliminar = await _contexto.Rols.FindAsync(idRol);
-            if (rolEliminar is null) throw new Exception("No se encontro el rol a eliminar");
-
-            _contexto.Rols.Remove(rolEliminar);
-            await _contexto.SaveChangesAsync();
-            return true;
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e.Message);
-            throw new Exception("Error al eliminar rol", e);
-        }
-    }
+    public async Task<bool> EliminarRol(int idRol) =>
+        await contexto.Roles.Where(r => r.IdRol == idRol).ExecuteDeleteAsync() > 0;
 }
