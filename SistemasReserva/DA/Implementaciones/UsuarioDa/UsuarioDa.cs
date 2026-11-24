@@ -2,7 +2,6 @@ using Abstracciones.Interfaces.DA.IUsuarioDA;
 using Abstracciones.Modelos;
 using DA.Contexto;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi;
 
 namespace DA.Implementaciones.UsuarioDa;
 
