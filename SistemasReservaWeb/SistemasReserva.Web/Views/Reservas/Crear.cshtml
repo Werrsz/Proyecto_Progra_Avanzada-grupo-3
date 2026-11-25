@@ -58,7 +58,7 @@
                     <div class="text-suave small font-monospace">@recurso.Codigo</div>
                     <div class="fw-semibold mb-2">@recurso.Nombre</div>
                     <div class="small text-suave mb-2">@Iconos.Svg("personas", "icono-sm") Capacidad para @recurso.Capacidad</div>
-                    <partial name="_EtiquetasRecurso" model="recurso" />
+                    <partial name="~/Views/Recursos/_EtiquetasRecurso.cshtml" model="recurso" />
                 </div>
             </div>
         }

@@ -19,7 +19,7 @@ public static class MapeosReserva
         r.Motivo,
         r.Estado,
         r.FechaCreacion,
-        Convert.ToBase64String(r.Version));
+        Convert.ToBase64String(r.Version ?? []));
 
     public static BitacoraRespuestaDto ADto(this BitacoraReserva b) => new(
         b.IdBitacora,
