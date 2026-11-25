@@ -34,4 +34,26 @@
             <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Motivo) ? "—" : Model.Motivo)</dd>
         </dl>
     </div>
+
+    @if (Model.Estado is EstadoReserva.Pendiente or EstadoReserva.Aprobada)
+    {
+        <div class="tarjeta-cuerpo border-top">
+            <div class="d-flex flex-wrap gap-2 align-items-start">
+                @if (Model.Estado == EstadoReserva.Pendiente && User.IsInRole(Roles.Aprobador))
+                {
+                    <form asp-action="Aprobar" asp-route-id="@Model.IdReserva" method="post" class="d-flex gap-2">
+                        <input type="text" name="comentario" class="form-control" placeholder="Comentario (opcional)" maxlength="500" />
+                        <button type="submit" class="btn btn-primary">Aprobar</button>
+                    </form>
+                    <form asp-action="Rechazar" asp-route-id="@Model.IdReserva" method="post" class="d-flex gap-2">
+                        <input type="text" name="comentario" class="form-control" placeholder="Motivo del rechazo" maxlength="500" />
+                        <button type="submit" class="btn btn-danger">Rechazar</button>
+                    </form>
+                }
+                <form asp-action="Cancelar" asp-route-id="@Model.IdReserva" method="post">
+                    <button type="submit" class="btn btn-fantasma">Cancelar reserva</button>
+                </form>
+            </div>
+        </div>
+    }
 </div>

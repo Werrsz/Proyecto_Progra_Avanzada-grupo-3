@@ -88,6 +88,36 @@ public class ReservasController(IApiReservasCliente reservas, IApiRecursosClient
         }
     }
 
+    [HttpPost]
+    [Authorize(Roles = Roles.Aprobador)]
+    public Task<IActionResult> Aprobar(int id, string? comentario) =>
+    Resolver(id, () => reservas.Aprobar(id, comentario), "Reserva aprobada.");
+
+    [HttpPost]
+    [Authorize(Roles = Roles.Aprobador)]
+    public Task<IActionResult> Rechazar(int id, string? comentario) =>
+        Resolver(id, () => reservas.Rechazar(id, comentario), "Reserva rechazada.");
+
+    [HttpPost]
+    public Task<IActionResult> Cancelar(int id) =>
+        Resolver(id, () => reservas.Cancelar(id), "Reserva cancelada.");
+
+    /// <summary>Ejecuta la acción y vuelve al detalle (Post-Redirect-Get). Si el API rechaza, se muestra su mensaje.</summary>
+    private async Task<IActionResult> Resolver(int id, Func<Task<Models.Api.ReservaApi>> accion, string exito)
+    {
+        try
+        {
+            await accion();
+            TempData["Exito"] = exito;
+        }
+        catch (ApiException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Detalle), new { id });
+    }
+
     /// <summary>
     /// 400 de validación: errores por campo. 400 de regla (RN-02, RN-03) y 409 (RN-01): mensaje general del formulario.
     /// </summary>

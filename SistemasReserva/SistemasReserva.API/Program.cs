@@ -1,5 +1,3 @@
-using System.Text;
-using System.Text.Json.Serialization;
 using Abstracciones.Interfaces.DA.IBitacoraReservaDA;
 using Abstracciones.Interfaces.DA.IBloqueoDA;
 using Abstracciones.Interfaces.DA.ICaracteristicaDA;
@@ -11,6 +9,7 @@ using Abstracciones.Interfaces.DA.IReservaDA;
 using Abstracciones.Interfaces.DA.IRolDA;
 using Abstracciones.Interfaces.DA.ITransaccionDA;
 using Abstracciones.Interfaces.DA.IUsuarioDA;
+using Abstracciones.Interfaces.Flujo.IAprobacionFlujo;
 using Abstracciones.Interfaces.Flujo.IAutenticacionFlujo;
 using Abstracciones.Interfaces.Flujo.IBloqueoFlujo;
 using Abstracciones.Interfaces.Flujo.ICaracteristicaFlujo;
@@ -36,6 +35,7 @@ using DA.Implementaciones.ReservaDa;
 using DA.Implementaciones.RolDa;
 using DA.Implementaciones.TransaccionDa;
 using DA.Implementaciones.UsuarioDa;
+using Flujo.Implementaciones.AprobacionFlujo;
 using Flujo.Implementaciones.AutenticacionFlujo;
 using Flujo.Implementaciones.BloqueoFlujo;
 using Flujo.Implementaciones.CaracteristicaFlujo;
@@ -55,6 +55,8 @@ using Scalar.AspNetCore;
 using SistemasReserva.API.Documentacion;
 using SistemasReserva.API.Manejadores;
 using SistemasReserva.API.Seguridad;
+using System.Text;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -139,7 +141,8 @@ builder.Services.AddScoped<IBitacoraReservaDa, BitacoraReservaDa>();
 builder.Services.AddScoped<IReservaFlujo, ReservaFlujo>();
 builder.Services.AddScoped<IValidadorLimitesReserva, ValidadorLimitesReserva>();
 builder.Services.AddScoped<IValidadorSolapamientoReserva, ValidadorSolapamientoReserva>();
-
+builder.Services.AddScoped<IValidadorTransicionEstado, ValidadorTransicionEstado>();
+builder.Services.AddScoped<IAprobacionFlujo, AprobacionFlujo>();
 // OpenAPI + Scalar, con el esquema Bearer para probar endpoints protegidos.
 builder.Services.AddOpenApi(o => o.AddDocumentTransformer<EsquemaBearerTransformer>());
 
