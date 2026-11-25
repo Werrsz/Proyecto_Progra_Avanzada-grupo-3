@@ -29,6 +29,10 @@
         {
             <div class="d-flex gap-2">
                 <a asp-action="Editar" asp-route-id="@r.IdRecurso" class="btn btn-fantasma">@Iconos.Svg("editar") Editar</a>
+                @if (r.Activo && !User.IsInRole(Roles.Recepcion))
+        {
+            <a asp-controller="Reservas" asp-action="Crear" asp-route-idRecurso="@r.IdRecurso" class="btn btn-primary">@Iconos.Svg("calendario") Reservar</a>
+        }
                 <a asp-action="Eliminar" asp-route-id="@r.IdRecurso" class="btn btn-fantasma text-danger" aria-label="Eliminar">@Iconos.Svg("eliminar")</a>
             </div>
         }

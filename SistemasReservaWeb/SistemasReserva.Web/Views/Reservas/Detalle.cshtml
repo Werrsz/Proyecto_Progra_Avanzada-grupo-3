@@ -1,0 +1,37 @@
+@model ReservaApi
+@{
+    ViewData["Title"] = $"Reserva {Model.IdReserva}";
+}
+<a asp-controller="Recursos" asp-action="Index" class="d-inline-flex align-items-center gap-1 small text-decoration-none mb-3">
+    @Iconos.Svg("volver", "icono-sm") Recursos
+</a>
+
+<div class="tarjeta">
+    <div class="tarjeta-cabecera">
+        <h2 class="tarjeta-titulo">@Iconos.Svg("calendario") Reserva #@Model.IdReserva</h2>
+        <span class="chip @TextosReserva.Chip(Model.Estado)">@TextosReserva.Estado(Model.Estado)</span>
+    </div>
+    <div class="tarjeta-cuerpo">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Recurso</dt>
+            <dd class="col-sm-9">
+                <a asp-controller="Recursos" asp-action="Detalle" asp-route-id="@Model.IdRecurso">@Model.RecursoNombre</a>
+                <span class="text-suave font-monospace small">(@Model.RecursoCodigo)</span>
+            </dd>
+
+            <dt class="col-sm-3">Solicitante</dt>
+            <dd class="col-sm-9">@Model.UsuarioNombre</dd>
+
+            <dt class="col-sm-3">Horario</dt>
+            <dd class="col-sm-9">
+                @Model.Inicio.ToString("dd/MM/yyyy") de @Model.Inicio.ToString("HH:mm") a @Model.Fin.ToString("HH:mm")
+            </dd>
+
+            <dt class="col-sm-3">Asistentes</dt>
+            <dd class="col-sm-9">@Model.Asistentes</dd>
+
+            <dt class="col-sm-3">Motivo</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Motivo) ? "—" : Model.Motivo)</dd>
+        </dl>
+    </div>
+</div>
