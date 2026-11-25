@@ -221,6 +221,19 @@ public class ReservaFlujoPruebas
     }
 
     [Fact]
+    public async Task ObtenerReserva_SinVersionAsignada_NoFalla()
+    {
+        // Una reserva que aún no pasó por la base de datos no tiene versión (rowversion): el mapeo no debe fallar.
+        var reserva = CrearReservaGuardada();
+        reserva.Version = null!;
+        _reservaDa.Setup(d => d.ObtenerReserva(IdReserva)).ReturnsAsync(reserva);
+
+        var respuesta = await _flujo.ObtenerReserva(IdUsuario, puedeVerTodas: false, IdReserva);
+
+        Assert.Equal(string.Empty, respuesta.Version);
+    }
+
+    [Fact]
     public async Task ObtenerReserva_DeOtroUsuarioSinPrivilegios_LanzaAccesoDenegado()
     {
         await Assert.ThrowsAsync<AccesoDenegadoException>(() =>

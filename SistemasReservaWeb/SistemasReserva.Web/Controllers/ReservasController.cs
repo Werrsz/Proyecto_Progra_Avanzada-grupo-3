@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SistemasReserva.Web.Models.Api;
 using SistemasReserva.Web.Seguridad;
 using SistemasReserva.Web.Servicios;
 using SistemasReserva.Web.ViewModels;
@@ -20,9 +21,10 @@ public class ReservasController(IApiReservasCliente reservas, IApiRecursosClient
     [HttpGet]
     public async Task<IActionResult> Crear(int idRecurso)
     {
-        var modelo = new ReservaFormularioViewModel { IdRecurso = idRecurso };
-        modelo.Recurso = await recursos.Obtener(idRecurso);
-        return View(modelo);
+        var recurso = await ObtenerRecursoONulo(idRecurso);
+        if (recurso is null) return NotFound();
+
+        return View(new ReservaFormularioViewModel { IdRecurso = idRecurso, Recurso = recurso });
     }
 
     [HttpPost]
@@ -42,7 +44,7 @@ public class ReservasController(IApiReservasCliente reservas, IApiRecursosClient
                 });
 
                 // Post-Redirect-Get: al recargar el detalle con F5 no se vuelve a enviar la reserva.
-                TempData["Exito"] = creada.Estado == Models.Api.EstadoReserva.Pendiente
+                TempData["Exito"] = creada.Estado == EstadoReserva.Pendiente
                     ? "Reserva registrada. Queda pendiente de aprobación."
                     : "Reserva confirmada.";
                 return RedirectToAction(nameof(Detalle), new { id = creada.IdReserva });
@@ -53,11 +55,38 @@ public class ReservasController(IApiReservasCliente reservas, IApiRecursosClient
             }
         }
 
-        modelo.Recurso = await recursos.Obtener(modelo.IdRecurso);
+        modelo.Recurso = await ObtenerRecursoONulo(modelo.IdRecurso);
         return View(modelo);
     }
 
-    public async Task<IActionResult> Detalle(int id) => View(await reservas.Obtener(id));
+    public async Task<IActionResult> Detalle(int id)
+    {
+        try
+        {
+            return View(await reservas.Obtener(id));
+        }
+        catch (ApiException ex) when (ex.Problema.Status == StatusCodes.Status404NotFound)
+        {
+            return NotFound();
+        }
+        catch (ApiException ex) when (ex.Problema.Status == StatusCodes.Status403Forbidden)
+        {
+            // Una reserva de otro usuario: el API responde 403 y aquí se muestra la página de acceso denegado.
+            return Forbid();
+        }
+    }
+
+    private async Task<RecursoApi?> ObtenerRecursoONulo(int idRecurso)
+    {
+        try
+        {
+            return await recursos.Obtener(idRecurso);
+        }
+        catch (ApiException ex) when (ex.Problema.Status == StatusCodes.Status404NotFound)
+        {
+            return null;
+        }
+    }
 
     [HttpPost]
     [Authorize(Roles = Roles.Aprobador)]
