@@ -1,0 +1,80 @@
+@Host = http://localhost:5219
+
+### 1. Iniciar sesión como Usuario
+# @name login
+POST {{Host}}/api/autenticacion/login
+Content-Type: application/json
+
+{ "correo": "usuario@reservas.test", "contrasena": "Reservas#2026" }
+
+###
+@Token = {{login.response.body.$.token}}
+
+### 201: reserva de la Sala 1 (no requiere aprobación) -> queda Aprobada
+POST {{Host}}/api/reserva
+Authorization: Bearer {{Token}}
+Content-Type: application/json
+
+{ "idRecurso": 1, "inicio": "2026-12-01T09:00:00", "fin": "2026-12-01T10:00:00", "asistentes": 4, "motivo": "Estudio en grupo" }
+
+### 409 RN-01: el mismo horario otra vez (ejecútela después de la anterior)
+POST {{Host}}/api/reserva
+Authorization: Bearer {{Token}}
+Content-Type: application/json
+
+{ "idRecurso": 1, "inicio": "2026-12-01T09:30:00", "fin": "2026-12-01T10:30:00", "asistentes": 2 }
+
+### 201: termina cuando empieza la otra, NO es solapamiento
+POST {{Host}}/api/reserva
+Authorization: Bearer {{Token}}
+Content-Type: application/json
+
+{ "idRecurso": 1, "inicio": "2026-12-01T10:00:00", "fin": "2026-12-01T11:00:00", "asistentes": 2 }
+
+### 400 RN-02: más asistentes que la capacidad (Sala 1 admite 8)
+POST {{Host}}/api/reserva
+Authorization: Bearer {{Token}}
+Content-Type: application/json
+
+{ "idRecurso": 1, "inicio": "2026-12-02T09:00:00", "fin": "2026-12-02T10:00:00", "asistentes": 20 }
+
+### 400 RN-03: duración mayor a la permitida para una sala (4 horas)
+POST {{Host}}/api/reserva
+Authorization: Bearer {{Token}}
+Content-Type: application/json
+
+{ "idRecurso": 1, "inicio": "2026-12-02T08:00:00", "fin": "2026-12-02T13:00:00", "asistentes": 4 }
+
+### 400 de validación: fin antes que inicio (el error sale por campo)
+POST {{Host}}/api/reserva
+Authorization: Bearer {{Token}}
+Content-Type: application/json
+
+{ "idRecurso": 1, "inicio": "2026-12-02T10:00:00", "fin": "2026-12-02T09:00:00", "asistentes": 4 }
+
+### 201: recurso que requiere aprobación (Auditorio, id 3) -> queda Pendiente
+POST {{Host}}/api/reserva
+Authorization: Bearer {{Token}}
+Content-Type: application/json
+
+{ "idRecurso": 3, "inicio": "2026-12-03T09:00:00", "fin": "2026-12-03T10:00:00", "asistentes": 30 }
+
+### 403: Recepción no puede reservar (inicie sesión como recepcion@reservas.test y repita)
+
+### 2. Bitácora (solo Administrador): inicie sesión como admin@reservas.test y use su token
+# @name loginAdmin
+POST {{Host}}/api/autenticacion/login
+Content-Type: application/json
+
+{ "correo": "admin@reservas.test", "contrasena": "Reservas#2026" }
+
+###
+@TokenAdmin = {{loginAdmin.response.body.$.token}}
+
+### Historial de la reserva 1 en orden cronológico
+GET {{Host}}/api/reserva/1/bitacora
+Authorization: Bearer {{TokenAdmin}}
+
+### Obtener una reserva
+GET {{Host}}/api/reserva/1
+Authorization: Bearer {{TokenAdmin}}

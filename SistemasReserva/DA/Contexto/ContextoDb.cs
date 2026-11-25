@@ -13,6 +13,8 @@ public class ContextoDb(DbContextOptions<ContextoDb> options) : DbContext(option
     public DbSet<HorarioRecurso> HorariosRecurso => Set<HorarioRecurso>();
     public DbSet<Bloqueo> Bloqueos => Set<Bloqueo>();
     public DbSet<RecursoAprobador> RecursoAprobadores => Set<RecursoAprobador>();
+    public DbSet<Reserva> Reservas => Set<Reserva>();
+    public DbSet<BitacoraReserva> BitacorasReserva => Set<BitacoraReserva>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

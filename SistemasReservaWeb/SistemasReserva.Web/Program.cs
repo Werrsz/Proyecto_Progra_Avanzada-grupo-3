@@ -62,6 +62,9 @@ builder.Services.AddHttpClient<IApiAutenticacionCliente, ApiAutenticacionCliente
 builder.Services.AddHttpClient<IApiRecursosCliente, ApiRecursosCliente>(ConfigurarCliente)
     .AddHttpMessageHandler<TokenJwtHandler>();
 
+builder.Services.AddHttpClient<IApiReservasCliente, ApiReservasCliente>(ConfigurarCliente)
+    .AddHttpMessageHandler<TokenJwtHandler>();    
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())

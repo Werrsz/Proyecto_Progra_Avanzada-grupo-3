@@ -22,6 +22,45 @@ namespace DA.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Abstracciones.Modelos.BitacoraReserva", b =>
+                {
+                    b.Property<int>("IdBitacora")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdBitacora"));
+
+                    b.Property<string>("Comentario")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("EstadoAnterior")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("EstadoNuevo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("IdReserva")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("IdUsuario")
+                        .HasColumnType("int");
+
+                    b.HasKey("IdBitacora");
+
+                    b.HasIndex("IdUsuario");
+
+                    b.HasIndex("IdReserva", "Fecha");
+
+                    b.ToTable("BitacorasReserva", (string)null);
+                });
+
             modelBuilder.Entity("Abstracciones.Modelos.Bloqueo", b =>
                 {
                     b.Property<int>("IdBloqueo")
@@ -781,6 +820,59 @@ namespace DA.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Abstracciones.Modelos.Reserva", b =>
+                {
+                    b.Property<int>("IdReserva")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdReserva"));
+
+                    b.Property<int>("Asistentes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaFin")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaInicio")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("IdRecurso")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdUsuarioSolicita")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("IdReserva");
+
+                    b.HasIndex("IdUsuarioSolicita", "FechaInicio");
+
+                    b.HasIndex("IdRecurso", "FechaInicio", "FechaFin");
+
+                    b.ToTable("Reservas", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Reservas_Rango", "[FechaFin] > [FechaInicio]");
+                        });
+                });
+
             modelBuilder.Entity("Abstracciones.Modelos.Rol", b =>
                 {
                     b.Property<int>("IdRol")
@@ -915,6 +1007,22 @@ namespace DA.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Abstracciones.Modelos.BitacoraReserva", b =>
+                {
+                    b.HasOne("Abstracciones.Modelos.Reserva", null)
+                        .WithMany()
+                        .HasForeignKey("IdReserva")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Abstracciones.Modelos.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("IdUsuario")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("Abstracciones.Modelos.Bloqueo", b =>
                 {
                     b.HasOne("Abstracciones.Modelos.Recurso", null)
@@ -965,6 +1073,25 @@ namespace DA.Migrations
                         .IsRequired();
 
                     b.Navigation("Caracteristica");
+                });
+
+            modelBuilder.Entity("Abstracciones.Modelos.Reserva", b =>
+                {
+                    b.HasOne("Abstracciones.Modelos.Recurso", "Recurso")
+                        .WithMany()
+                        .HasForeignKey("IdRecurso")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Abstracciones.Modelos.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("IdUsuarioSolicita")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Recurso");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("Abstracciones.Modelos.Usuario", b =>
