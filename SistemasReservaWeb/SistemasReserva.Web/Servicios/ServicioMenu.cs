@@ -20,8 +20,8 @@ public class ServicioMenu : IServicioMenu
     [
         (new ItemMenu("Inicio", "inicio", "Home", "Index"), [Roles.Administrador, Roles.Aprobador, Roles.Usuario, Roles.Recepcion]),
         (new ItemMenu("Recursos", "recursos", "Recursos", "Index"), [Roles.Administrador, Roles.Aprobador, Roles.Usuario, Roles.Recepcion]),
-        (new ItemMenu("Mis reservas", "calendario", "Reservas", "Index", Disponible: false), [Roles.Usuario, Roles.Aprobador, Roles.Administrador]),
-        (new ItemMenu("Aprobaciones", "aprobar", "Aprobaciones", "Index", Disponible: false), [Roles.Aprobador, Roles.Administrador]),
+        (new ItemMenu("Mis reservas", "calendario", "Reservas", "Index"), [Roles.Usuario, Roles.Aprobador, Roles.Administrador]),
+        (new ItemMenu("Aprobaciones", "aprobar", "Aprobaciones", "Index"), [Roles.Aprobador]),
         (new ItemMenu("Recepción", "recepcion", "Recepcion", "Index", Disponible: false), [Roles.Recepcion, Roles.Administrador]),
         (new ItemMenu("Sanciones", "sancion", "Sanciones", "Index", Disponible: false), [Roles.Administrador]),
         (new ItemMenu("Usuarios", "usuarios", "Usuarios", "Index", Disponible: false), [Roles.Administrador])

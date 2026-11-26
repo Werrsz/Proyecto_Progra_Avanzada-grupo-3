@@ -1,6 +1,7 @@
 ﻿using Abstracciones.DTOs.Reserva;
 using Abstracciones.Enums;
 using Abstracciones.Excepciones;
+using Abstracciones.Interfaces.DA.IAprobacionDA;
 using Abstracciones.Interfaces.DA.IBitacoraReservaDA;
 using Abstracciones.Interfaces.DA.IReservaDA;
 using Abstracciones.Interfaces.DA.ITransaccionDA;
@@ -14,6 +15,7 @@ namespace Flujo.Implementaciones.AprobacionFlujo;
 public class AprobacionFlujo(
     IReservaDa reservaDa,
     IBitacoraReservaDa bitacoraDa,
+    IAprobacionDa aprobacionDa,
     ITransaccionDa transaccion,
     IValidadorTransicionEstado validadorTransicion,
     IValidadorAprobacion validadorAprobacion,
@@ -40,8 +42,11 @@ public class AprobacionFlujo(
             await validadorDisponibilidad.Validar(reserva.IdRecurso, reserva.FechaInicio, reserva.FechaFin, reserva.Asistentes);
             await validadorSolapamiento.Validar(reserva.IdRecurso, reserva.FechaInicio, reserva.FechaFin, reserva.IdReserva);
 
-            return await CambiarEstado(reserva, EstadoReserva.Aprobada, idAprobador,
+            await CambiarEstado(reserva, EstadoReserva.Aprobada, idAprobador,
                 TextoODefecto(comentario, "Reserva aprobada"));
+            await RegistrarDecision(reserva.IdReserva, idAprobador, true, comentario);
+
+            return true;
         });
 
         return (await reservaDa.ObtenerReserva(idReserva))!.ADto();
@@ -57,8 +62,13 @@ public class AprobacionFlujo(
         await ValidarPuedeResolver(idAprobador, reserva);
         validadorTransicion.Validar(reserva.Estado, EstadoReserva.Rechazada); // RG-01
 
-        await transaccion.Ejecutar(() =>
-            CambiarEstado(reserva, EstadoReserva.Rechazada, idAprobador, comentario.Trim()));
+        await transaccion.Ejecutar(async () =>
+        {
+            await CambiarEstado(reserva, EstadoReserva.Rechazada, idAprobador, comentario.Trim());
+            await RegistrarDecision(reserva.IdReserva, idAprobador, false, comentario);
+
+            return true;
+        });
 
         return (await reservaDa.ObtenerReserva(idReserva))!.ADto();
     }
@@ -115,6 +125,17 @@ public class AprobacionFlujo(
 
         return true;
     }
+
+    /// <summary>Guarda la decisión del aprobador (quién, qué decidió, comentario y cuándo).</summary>
+    private Task<Aprobacion> RegistrarDecision(int idReserva, int idAprobador, bool aprobada, string? comentario) =>
+        aprobacionDa.Registrar(new Aprobacion
+        {
+            IdReserva = idReserva,
+            IdAprobador = idAprobador,
+            Aprobada = aprobada,
+            Comentario = string.IsNullOrWhiteSpace(comentario) ? null : comentario.Trim(),
+            Fecha = reloj.GetUtcNow().UtcDateTime
+        });
 
     private static string TextoODefecto(string? texto, string defecto) =>
         string.IsNullOrWhiteSpace(texto) ? defecto : texto.Trim();

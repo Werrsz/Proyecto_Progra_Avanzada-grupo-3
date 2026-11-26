@@ -1,3 +1,4 @@
+using Abstracciones.Interfaces.DA.IAprobacionDA;
 using Abstracciones.Interfaces.DA.IBitacoraReservaDA;
 using Abstracciones.Interfaces.DA.IBloqueoDA;
 using Abstracciones.Interfaces.DA.ICaracteristicaDA;
@@ -5,6 +6,7 @@ using Abstracciones.Interfaces.DA.IHorarioRecursoDA;
 using Abstracciones.Interfaces.DA.IRecursoAprobadorDA;
 using Abstracciones.Interfaces.DA.IRecursoCaracteristicaDA;
 using Abstracciones.Interfaces.DA.IRecursoDA;
+using Abstracciones.Interfaces.DA.IReservaConsultaDA;
 using Abstracciones.Interfaces.DA.IReservaDA;
 using Abstracciones.Interfaces.DA.IRolDA;
 using Abstracciones.Interfaces.DA.ITransaccionDA;
@@ -17,6 +19,7 @@ using Abstracciones.Interfaces.Flujo.IHorarioRecursoFlujo;
 using Abstracciones.Interfaces.Flujo.IRecursoAprobadorFlujo;
 using Abstracciones.Interfaces.Flujo.IRecursoCaracteristicaFlujo;
 using Abstracciones.Interfaces.Flujo.IRecursoFlujo;
+using Abstracciones.Interfaces.Flujo.IReservaConsultaFlujo;
 using Abstracciones.Interfaces.Flujo.IReservaFlujo;
 using Abstracciones.Interfaces.Flujo.IRolFlujo;
 using Abstracciones.Interfaces.Flujo.IUsuarioFlujo;
@@ -24,6 +27,7 @@ using Abstracciones.Interfaces.Flujo.IValidadores;
 using Abstracciones.Interfaces.Servicios;
 using Abstracciones.Opciones;
 using DA.Contexto;
+using DA.Implementaciones.AprobacionDa;
 using DA.Implementaciones.BitacoraReservaDa;
 using DA.Implementaciones.BloqueoDa;
 using DA.Implementaciones.CaracteristicaDa;
@@ -31,6 +35,7 @@ using DA.Implementaciones.HorarioRecursoDa;
 using DA.Implementaciones.RecursoAprobadorDa;
 using DA.Implementaciones.RecursoCaracteristicaDa;
 using DA.Implementaciones.RecursoDa;
+using DA.Implementaciones.ReservaConsultaDa;
 using DA.Implementaciones.ReservaDa;
 using DA.Implementaciones.RolDa;
 using DA.Implementaciones.TransaccionDa;
@@ -43,6 +48,7 @@ using Flujo.Implementaciones.HorarioRecursoFlujo;
 using Flujo.Implementaciones.RecursoAprobadorFlujo;
 using Flujo.Implementaciones.RecursoCaracteristicaFlujo;
 using Flujo.Implementaciones.RecursoFlujo;
+using Flujo.Implementaciones.ReservaConsultaFlujo;
 using Flujo.Implementaciones.ReservaFlujo;
 using Flujo.Implementaciones.RolFlujo;
 using Flujo.Implementaciones.UsuarioFlujo;
@@ -57,6 +63,7 @@ using SistemasReserva.API.Manejadores;
 using SistemasReserva.API.Seguridad;
 using System.Text;
 using System.Text.Json.Serialization;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -134,7 +141,8 @@ builder.Services.AddScoped<IBloqueoFlujo, BloqueoFlujo>();
 builder.Services.AddScoped<IRecursoAprobadorFlujo, RecursoAprobadorFlujo>();
 builder.Services.AddScoped<IValidadorDisponibilidadRecurso, ValidadorDisponibilidadRecurso>();
 builder.Services.AddScoped<IValidadorAprobacion, ValidadorAprobacion>();
-
+builder.Services.AddScoped<IReservaConsultaDa, ReservaConsultaDa>();
+builder.Services.AddScoped<IReservaConsultaFlujo, ReservaConsultaFlujo>();
 builder.Services.AddScoped<ITransaccionDa, TransaccionDa>();
 builder.Services.AddScoped<IReservaDa, ReservaDa>();
 builder.Services.AddScoped<IBitacoraReservaDa, BitacoraReservaDa>();
@@ -143,6 +151,7 @@ builder.Services.AddScoped<IValidadorLimitesReserva, ValidadorLimitesReserva>();
 builder.Services.AddScoped<IValidadorSolapamientoReserva, ValidadorSolapamientoReserva>();
 builder.Services.AddScoped<IValidadorTransicionEstado, ValidadorTransicionEstado>();
 builder.Services.AddScoped<IAprobacionFlujo, AprobacionFlujo>();
+builder.Services.AddScoped<IAprobacionDa, AprobacionDa>();
 // OpenAPI + Scalar, con el esquema Bearer para probar endpoints protegidos.
 builder.Services.AddOpenApi(o => o.AddDocumentTransformer<EsquemaBearerTransformer>());
 

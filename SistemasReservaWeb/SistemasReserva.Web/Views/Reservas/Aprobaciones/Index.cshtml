@@ -1,0 +1,85 @@
+﻿@model AprobacionesViewModel
+@{
+    ViewData["Title"] = "Aprobaciones";
+}
+<div class="mb-4">
+    <h2 class="h4 mb-1">Reservas pendientes de aprobación</h2>
+    <p class="text-suave mb-0">Solo aparecen las reservas de los recursos que vos administrás. No se incluyen las tuyas.</p>
+</div>
+
+<form asp-action="Index" method="get" class="tarjeta tarjeta-cuerpo mb-4">
+    <div class="d-flex flex-wrap gap-2">
+        <div class="campo-icono flex-fill">
+            @Iconos.Svg("buscar")
+            <input name="busqueda" value="@Model.Busqueda" class="form-control" placeholder="Buscar por recurso" aria-label="Buscar" />
+        </div>
+        <button type="submit" class="btn btn-suave">@Iconos.Svg("filtro") Buscar</button>
+    </div>
+</form>
+
+@if (Model.Resultado.Elementos.Count == 0)
+{
+    <div class="tarjeta vacio">
+        <span class="icono-caja tono-indigo">@Iconos.Svg("ok", "icono-lg")</span>
+        <h3 class="h5 text-body">No hay reservas pendientes</h3>
+        <p class="mb-0">Cuando alguien reserve uno de tus recursos, aparecerá acá.</p>
+    </div>
+}
+else
+{
+    <div class="tarjeta mb-4">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Solicitante</th>
+                        <th>Recurso</th>
+                        <th>Fecha y horario</th>
+                        <th>Comentario</th>
+                        <th class="text-end">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Resultado.Elementos)
+                    {
+                        <tr>
+                            <td>@r.UsuarioNombre</td>
+                            <td>
+                                <a asp-controller="Reservas" asp-action="Detalle" asp-route-id="@r.IdReserva">@r.RecursoNombre</a>
+                                <span class="text-suave font-monospace small">(@r.RecursoCodigo)</span>
+                            </td>
+                            <td>@r.Inicio.ToString("dd/MM/yyyy") · @r.Inicio.ToString("HH:mm") - @r.Fin.ToString("HH:mm")</td>
+                            <td colspan="2">
+                                <form asp-controller="Reservas" asp-action="Aprobar" asp-route-id="@r.IdReserva" asp-route-desdeLista="true" method="post" class="d-flex gap-2">
+                                    <input type="text" name="comentario" class="form-control" placeholder="Comentario (obligatorio para rechazar)" maxlength="500" />
+                                    <button type="submit" class="btn btn-primary">Aprobar</button>
+                                    <button type="submit" class="btn btn-danger"
+                                            formaction="@Url.Action("Rechazar", "Reservas", new { id = r.IdReserva, desdeLista = true })">
+                                        Rechazar
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="text-suave small">@Model.Resultado.Total pendientes · página @Model.Resultado.Pagina de @Math.Max(1, Model.Resultado.TotalPaginas)</span>
+        <nav class="paginacion" aria-label="Paginación">
+            @for (var p = 1; p <= Model.Resultado.TotalPaginas; p++)
+            {
+                if (p == Model.Resultado.Pagina)
+                {
+                    <span class="actual" aria-current="page">@p</span>
+                }
+                else
+                {
+                    <a asp-action="Index" asp-route-busqueda="@Model.Busqueda" asp-route-pagina="@p">@p</a>
+                }
+            }
+        </nav>
+    </div>
+}
