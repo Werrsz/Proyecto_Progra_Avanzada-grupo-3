@@ -1,5 +1,6 @@
 ﻿using Abstracciones.Enums;
 using Abstracciones.Excepciones;
+using Abstracciones.Interfaces.DA.IAprobacionDA;
 using Abstracciones.Interfaces.DA.IBitacoraReservaDA;
 using Abstracciones.Interfaces.DA.IReservaDA;
 using Abstracciones.Interfaces.DA.ITransaccionDA;
@@ -11,7 +12,7 @@ using Moq;
 
 namespace SistemasReserva.Pruebas.Flujo;
 
-/// <summary>Aprobar, rechazar y cancelar: RN-04, RN-09, RG-01, RG-05 y la bitácora (RG-02).</summary>
+/// <summary>Aprobar, rechazar y cancelar: RN-04, RN-09, RG-01, RG-05, la bitácora (RG-02) y el registro de decisiones.</summary>
 public class AprobacionFlujoPruebas
 {
     private const int IdRecurso = 1;
@@ -24,6 +25,7 @@ public class AprobacionFlujoPruebas
     private static readonly byte[] Version = [1, 2, 3];
 
     private readonly Mock<IReservaDa> _reservaDa = new();
+    private readonly Mock<IAprobacionDa> _aprobaciones = new();
     private readonly Mock<IBitacoraReservaDa> _bitacoraDa = new();
     private readonly Mock<ITransaccionDa> _transaccion = new();
     private readonly Mock<IValidadorAprobacion> _aprobacion = new();
@@ -40,7 +42,7 @@ public class AprobacionFlujoPruebas
         _aprobacion.Setup(a => a.PuedeAprobar(IdAprobador, IdRecurso)).ReturnsAsync(true);
 
         _flujo = new AprobacionFlujo(
-            _reservaDa.Object, _bitacoraDa.Object, _transaccion.Object,
+            _reservaDa.Object, _bitacoraDa.Object, _aprobaciones.Object, _transaccion.Object,
             new ValidadorTransicionEstado(), _aprobacion.Object,
             _disponibilidad.Object, _solapamiento.Object,
             new RelojFijo(new DateTimeOffset(2026, 11, 24, 10, 0, 0, TimeSpan.Zero)));
@@ -92,6 +94,20 @@ public class AprobacionFlujoPruebas
     }
 
     [Fact]
+    public async Task Aprobar_GuardaLaDecisionDelAprobador()
+    {
+        DadaUnaReserva(EstadoReserva.Pendiente);
+
+        await _flujo.Aprobar(IdAprobador, IdReserva, "Todo en orden");
+
+        _aprobaciones.Verify(d => d.Registrar(It.Is<Aprobacion>(a =>
+            a.IdReserva == IdReserva &&
+            a.IdAprobador == IdAprobador &&
+            a.Aprobada &&
+            a.Comentario == "Todo en orden")), Times.Once);
+    }
+
+    [Fact]
     public async Task Aprobar_ReservaPendiente_RevalidaHorarioYSolapamiento_RG05()
     {
         DadaUnaReserva(EstadoReserva.Pendiente);
@@ -112,6 +128,7 @@ public class AprobacionFlujoPruebas
         await Assert.ThrowsAsync<ConflictoException>(() => _flujo.Aprobar(IdAprobador, IdReserva, null));
 
         VerificarQueNoSeCambioElEstado();
+        _aprobaciones.Verify(d => d.Registrar(It.IsAny<Aprobacion>()), Times.Never);
     }
 
     [Fact]
@@ -179,6 +196,20 @@ public class AprobacionFlujoPruebas
             b.EstadoAnterior == EstadoReserva.Pendiente &&
             b.EstadoNuevo == EstadoReserva.Rechazada &&
             b.Comentario == "Sala en uso por la facultad")), Times.Once);
+    }
+
+    [Fact]
+    public async Task Rechazar_GuardaLaDecisionDelAprobadorComoNoAprobada()
+    {
+        DadaUnaReserva(EstadoReserva.Pendiente);
+
+        await _flujo.Rechazar(IdAprobador, IdReserva, "Sala en uso");
+
+        _aprobaciones.Verify(d => d.Registrar(It.Is<Aprobacion>(a =>
+            a.IdReserva == IdReserva &&
+            a.IdAprobador == IdAprobador &&
+            !a.Aprobada &&
+            a.Comentario == "Sala en uso")), Times.Once);
     }
 
     [Theory]

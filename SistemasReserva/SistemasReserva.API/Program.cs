@@ -1,3 +1,4 @@
+using Abstracciones.Interfaces.DA.IAprobacionDA;
 using Abstracciones.Interfaces.DA.IBitacoraReservaDA;
 using Abstracciones.Interfaces.DA.IBloqueoDA;
 using Abstracciones.Interfaces.DA.ICaracteristicaDA;
@@ -26,6 +27,7 @@ using Abstracciones.Interfaces.Flujo.IValidadores;
 using Abstracciones.Interfaces.Servicios;
 using Abstracciones.Opciones;
 using DA.Contexto;
+using DA.Implementaciones.AprobacionDa;
 using DA.Implementaciones.BitacoraReservaDa;
 using DA.Implementaciones.BloqueoDa;
 using DA.Implementaciones.CaracteristicaDa;
@@ -149,6 +151,7 @@ builder.Services.AddScoped<IValidadorLimitesReserva, ValidadorLimitesReserva>();
 builder.Services.AddScoped<IValidadorSolapamientoReserva, ValidadorSolapamientoReserva>();
 builder.Services.AddScoped<IValidadorTransicionEstado, ValidadorTransicionEstado>();
 builder.Services.AddScoped<IAprobacionFlujo, AprobacionFlujo>();
+builder.Services.AddScoped<IAprobacionDa, AprobacionDa>();
 // OpenAPI + Scalar, con el esquema Bearer para probar endpoints protegidos.
 builder.Services.AddOpenApi(o => o.AddDocumentTransformer<EsquemaBearerTransformer>());
 

@@ -22,6 +22,39 @@ namespace DA.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Abstracciones.Modelos.Aprobacion", b =>
+                {
+                    b.Property<int>("IdAprobacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdAprobacion"));
+
+                    b.Property<bool>("Aprobada")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Comentario")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("IdAprobador")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdReserva")
+                        .HasColumnType("int");
+
+                    b.HasKey("IdAprobacion");
+
+                    b.HasIndex("IdAprobador");
+
+                    b.HasIndex("IdReserva");
+
+                    b.ToTable("Aprobaciones", (string)null);
+                });
+
             modelBuilder.Entity("Abstracciones.Modelos.BitacoraReserva", b =>
                 {
                     b.Property<int>("IdBitacora")
@@ -1005,6 +1038,23 @@ namespace DA.Migrations
                             Nombre = "Recepción de Prueba",
                             PasswordHash = "AQAAAAIAAYagAAAAECx17gXzcVQZMarp3eitqyUlcv1iWODG5GlssZaULFf9sGebON8hxLb6suI+z62Q5Q=="
                         });
+                });
+
+            modelBuilder.Entity("Abstracciones.Modelos.Aprobacion", b =>
+                {
+                    b.HasOne("Abstracciones.Modelos.Usuario", "Aprobador")
+                        .WithMany()
+                        .HasForeignKey("IdAprobador")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Abstracciones.Modelos.Reserva", null)
+                        .WithMany()
+                        .HasForeignKey("IdReserva")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Aprobador");
                 });
 
             modelBuilder.Entity("Abstracciones.Modelos.BitacoraReserva", b =>

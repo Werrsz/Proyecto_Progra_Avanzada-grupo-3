@@ -15,7 +15,7 @@ public class ContextoDb(DbContextOptions<ContextoDb> options) : DbContext(option
     public DbSet<RecursoAprobador> RecursoAprobadores => Set<RecursoAprobador>();
     public DbSet<Reserva> Reservas => Set<Reserva>();
     public DbSet<BitacoraReserva> BitacorasReserva => Set<BitacoraReserva>();
-
+    public DbSet<Aprobacion> Aprobaciones => Set<Aprobacion>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Cada entidad se configura con Fluent API en DA/Configuraciones (IEntityTypeConfiguration<T>).
