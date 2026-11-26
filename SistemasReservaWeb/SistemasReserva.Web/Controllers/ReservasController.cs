@@ -7,7 +7,7 @@ using SistemasReserva.Web.ViewModels;
 
 namespace SistemasReserva.Web.Controllers;
 
-/// <summary>Nueva reserva y su detalle. Recepción no reserva, por eso no entra aquí (el API también lo rechaza con 403).</summary>
+/// <summary>Mis reservas, nueva reserva y su detalle. Recepción no reserva, por eso no entra aquí (el API también lo rechaza con 403).</summary>
 [Authorize(Roles = $"{Roles.Usuario},{Roles.Aprobador},{Roles.Administrador}")]
 public class ReservasController(IApiReservasCliente reservas, IApiRecursosCliente recursos) : Controller
 {
@@ -17,6 +17,20 @@ public class ReservasController(IApiReservasCliente reservas, IApiRecursosClient
         ["Inicio"] = nameof(ReservaFormularioViewModel.Desde),
         ["Fin"] = nameof(ReservaFormularioViewModel.Hasta)
     };
+
+    [HttpGet]
+    public async Task<IActionResult> Index(EstadoReserva? estado, string? busqueda, string orden = "fecha_desc", int pagina = 1)
+    {
+        var resultado = await reservas.ListarMias(estado, busqueda, orden, Math.Max(1, pagina));
+
+        return View(new MisReservasViewModel
+        {
+            Resultado = resultado,
+            Estado = estado,
+            Busqueda = busqueda,
+            Orden = orden
+        });
+    }
 
     [HttpGet]
     public async Task<IActionResult> Crear(int idRecurso)
@@ -76,34 +90,22 @@ public class ReservasController(IApiReservasCliente reservas, IApiRecursosClient
         }
     }
 
-    private async Task<RecursoApi?> ObtenerRecursoONulo(int idRecurso)
-    {
-        try
-        {
-            return await recursos.Obtener(idRecurso);
-        }
-        catch (ApiException ex) when (ex.Problema.Status == StatusCodes.Status404NotFound)
-        {
-            return null;
-        }
-    }
+    [HttpPost]
+    [Authorize(Roles = Roles.Aprobador)]
+    public Task<IActionResult> Aprobar(int id, string? comentario, bool desdeLista = false) =>
+        Resolver(id, () => reservas.Aprobar(id, comentario), "Reserva aprobada.", desdeLista ? "Aprobaciones" : null);
 
     [HttpPost]
     [Authorize(Roles = Roles.Aprobador)]
-    public Task<IActionResult> Aprobar(int id, string? comentario) =>
-    Resolver(id, () => reservas.Aprobar(id, comentario), "Reserva aprobada.");
+    public Task<IActionResult> Rechazar(int id, string? comentario, bool desdeLista = false) =>
+        Resolver(id, () => reservas.Rechazar(id, comentario), "Reserva rechazada.", desdeLista ? "Aprobaciones" : null);
 
     [HttpPost]
-    [Authorize(Roles = Roles.Aprobador)]
-    public Task<IActionResult> Rechazar(int id, string? comentario) =>
-        Resolver(id, () => reservas.Rechazar(id, comentario), "Reserva rechazada.");
+    public Task<IActionResult> Cancelar(int id, bool desdeLista = false) =>
+        Resolver(id, () => reservas.Cancelar(id), "Reserva cancelada.", desdeLista ? "Reservas" : null);
 
-    [HttpPost]
-    public Task<IActionResult> Cancelar(int id) =>
-        Resolver(id, () => reservas.Cancelar(id), "Reserva cancelada.");
-
-    /// <summary>Ejecuta la acción y vuelve al detalle (Post-Redirect-Get). Si el API rechaza, se muestra su mensaje.</summary>
-    private async Task<IActionResult> Resolver(int id, Func<Task<Models.Api.ReservaApi>> accion, string exito)
+    /// <summary>Ejecuta la acción y vuelve a la lista (si venía de ahí) o al detalle (Post-Redirect-Get). Si el API rechaza, se muestra su mensaje.</summary>
+    private async Task<IActionResult> Resolver(int id, Func<Task<ReservaApi>> accion, string exito, string? volverALista)
     {
         try
         {
@@ -115,7 +117,21 @@ public class ReservasController(IApiReservasCliente reservas, IApiRecursosClient
             TempData["Error"] = ex.Message;
         }
 
-        return RedirectToAction(nameof(Detalle), new { id });
+        return volverALista is null
+            ? RedirectToAction(nameof(Detalle), new { id })
+            : RedirectToAction("Index", volverALista);
+    }
+
+    private async Task<RecursoApi?> ObtenerRecursoONulo(int idRecurso)
+    {
+        try
+        {
+            return await recursos.Obtener(idRecurso);
+        }
+        catch (ApiException ex) when (ex.Problema.Status == StatusCodes.Status404NotFound)
+        {
+            return null;
+        }
     }
 
     /// <summary>
