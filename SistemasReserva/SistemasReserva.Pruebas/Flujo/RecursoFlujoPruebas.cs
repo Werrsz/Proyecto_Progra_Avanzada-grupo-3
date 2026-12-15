@@ -17,7 +17,7 @@ public class RecursoFlujoPruebas
 
     public RecursoFlujoPruebas()
     {
-        _flujo = new RecursoFlujo(_recursoDa.Object, _validadorAprobacion.Object);
+        _flujo = new RecursoFlujo(_recursoDa.Object, _validadorAprobacion.Object, new Mock<IValidadorDesactivacionRecurso>().Object);
     }
 
     private static RecursoCrearDto NuevoRecurso() => new()

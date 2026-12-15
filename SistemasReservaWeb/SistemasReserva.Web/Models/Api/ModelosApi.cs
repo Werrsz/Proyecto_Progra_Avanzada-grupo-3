@@ -49,6 +49,10 @@ public class ProblemaApi
     public int? Status { get; set; }
     public Dictionary<string, string[]>? Errors { get; set; }
 
+    // RN-09: el API pide confirmar la desactivación de un recurso con reservas activas futuras.
+    public bool? RequiereConfirmacion { get; set; }
+    public int? ReservasAfectadas { get; set; }
+
     public static ProblemaApi Desde(string json, int estado)
     {
         try

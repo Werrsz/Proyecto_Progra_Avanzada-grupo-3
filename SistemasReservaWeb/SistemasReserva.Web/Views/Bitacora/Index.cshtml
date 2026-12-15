@@ -1,0 +1,35 @@
+@model BitacoraConsultaViewModel
+@{
+    ViewData["Title"] = "Bitácora de reservas";
+}
+<div class="mb-4">
+    <h2 class="h4 mb-1">Bitácora de reservas</h2>
+    <p class="text-suave mb-0">Indique el número de una reserva para ver su historial completo, en orden cronológico.</p>
+</div>
+
+<form asp-action="Index" method="get" class="tarjeta tarjeta-cuerpo mb-2">
+    <div class="d-flex flex-wrap gap-2">
+        <div class="campo-icono flex-fill">
+            @Iconos.Svg("buscar")
+            <input name="id" type="number" min="1" value="@Model.IdReserva" class="form-control" placeholder="Número de reserva" aria-label="Número de reserva" required />
+        </div>
+        <button type="submit" class="btn btn-primary">@Iconos.Svg("buscar") Consultar</button>
+    </div>
+</form>
+<div asp-validation-summary="All" class="alerta-error mb-3" role="alert"></div>
+
+@if (Model.Detalle is { } detalle)
+{
+    <div class="tarjeta">
+        <div class="tarjeta-cabecera">
+            <h2 class="tarjeta-titulo">@Iconos.Svg("calendario") Reserva #@detalle.Reserva.IdReserva</h2>
+            <span class="chip @TextosReserva.Chip(detalle.Reserva.Estado)">@TextosReserva.Estado(detalle.Reserva.Estado)</span>
+        </div>
+        <div class="tarjeta-cuerpo">
+            <a asp-controller="Reservas" asp-action="Detalle" asp-route-id="@detalle.Reserva.IdReserva">@detalle.Reserva.RecursoNombre</a>
+            <span class="text-suave">· @detalle.Reserva.UsuarioNombre · @detalle.Reserva.Inicio.ToString("dd/MM/yyyy HH:mm") a @detalle.Reserva.Fin.ToString("HH:mm")</span>
+        </div>
+    </div>
+
+    <partial name="_HistorialReserva" model="detalle" />
+}

@@ -48,6 +48,12 @@ public class RecursoActualizarDto
     public bool RequiereAprobacion { get; set; }
 
     public bool Activo { get; set; } = true;
+
+    /// <summary>
+    /// RN-09: confirma la desactivación aunque el recurso tenga reservas activas futuras (estas se mantienen).
+    /// Solo se evalúa al pasar de activo a inactivo.
+    /// </summary>
+    public bool ConfirmarDesactivacion { get; set; }
 }
 
 public record RecursoRespuestaDto(

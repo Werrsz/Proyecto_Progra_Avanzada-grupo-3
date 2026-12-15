@@ -53,6 +53,15 @@ public class RecursoFormularioViewModel
 
     public bool Activo { get; set; } = true;
 
+    /// <summary>RN-09: el administrador confirma desactivar un recurso que tiene reservas activas futuras.</summary>
+    [Display(Name = "Confirmo la desactivación")]
+    public bool ConfirmarDesactivacion { get; set; }
+
+    /// <summary>Solo para mostrar: el API pidió confirmación (RN-09).</summary>
+    public bool RequiereConfirmacion { get; set; }
+    public int ReservasAfectadas { get; set; }
+    public string? MensajeConfirmacion { get; set; }
+
     /// <summary>
     /// Solo al crear: aprobadores responsables (RN-09). Al editar se gestionan en el detalle.
     /// Es anulable para que MVC no la marque como obligatoria; la regla la valida el API.

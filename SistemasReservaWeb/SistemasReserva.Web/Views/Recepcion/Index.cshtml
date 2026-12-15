@@ -1,0 +1,113 @@
+@model RecepcionViewModel
+@{
+    ViewData["Title"] = "Entrega y devolución";
+    var ahora = DateTime.Now;
+}
+<div class="mb-4">
+    <h2 class="h4 mb-1">Entrega y devolución</h2>
+    <p class="text-suave mb-0">La entrega se registra desde la hora de inicio de la reserva y hasta 15 minutos después. Pasado ese plazo la reserva se marca como «No se presentó».</p>
+</div>
+
+<form asp-action="Index" method="get" class="tarjeta tarjeta-cuerpo mb-4">
+    <div class="d-flex flex-wrap gap-2">
+        <div class="campo-icono flex-fill">
+            @Iconos.Svg("buscar")
+            <input name="busqueda" value="@Model.Busqueda" class="form-control" placeholder="Buscar por recurso" aria-label="Buscar" />
+        </div>
+        <button type="submit" class="btn btn-suave">@Iconos.Svg("filtro") Buscar</button>
+    </div>
+</form>
+
+<div class="row g-4">
+    <div class="col-xl-6">
+        <div class="tarjeta h-100">
+            <div class="tarjeta-cabecera">
+                <h3 class="tarjeta-titulo">@Iconos.Svg("recepcion") Registrar entrega</h3>
+                <span class="text-suave small">@Model.Entregas.Total aprobadas</span>
+            </div>
+            @if (Model.Entregas.Elementos.Count == 0)
+            {
+                <div class="vacio"><p class="mb-0">No hay reservas aprobadas por entregar.</p></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Recurso</th><th>Horario</th><th class="text-end">Acción</th></tr></thead>
+                        <tbody>
+                            @foreach (var r in Model.Entregas.Elementos)
+                            {
+                                var yaInicio = ahora >= r.Inicio;
+                                <tr>
+                                    <td>
+                                        <a asp-controller="Reservas" asp-action="Detalle" asp-route-id="@r.IdReserva">@r.RecursoNombre</a>
+                                        <div class="text-suave small">@r.UsuarioNombre</div>
+                                    </td>
+                                    <td class="text-nowrap">@r.Inicio.ToString("dd/MM/yyyy")<br />@r.Inicio.ToString("HH:mm") - @r.Fin.ToString("HH:mm")</td>
+                                    <td class="text-end">
+                                        <form asp-action="Entrega" asp-route-id="@r.IdReserva" method="post">
+                                            <button type="submit" class="btn btn-primary btn-sm" disabled="@(!yaInicio)"
+                                                    title="@(yaInicio ? "Registrar entrega" : $"Disponible desde las {r.Inicio:HH:mm}")">Entregar</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Model.Entregas.TotalPaginas > 1)
+                {
+                    <nav class="paginacion p-3" aria-label="Paginación de entregas">
+                        @for (var p = 1; p <= Model.Entregas.TotalPaginas; p++)
+                        {
+                            if (p == Model.Entregas.Pagina) { <span class="actual" aria-current="page">@p</span> }
+                            else { <a asp-action="Index" asp-route-busqueda="@Model.Busqueda" asp-route-paginaEntregas="@p" asp-route-paginaDevoluciones="@Model.Devoluciones.Pagina">@p</a> }
+                        }
+                    </nav>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="col-xl-6">
+        <div class="tarjeta h-100">
+            <div class="tarjeta-cabecera">
+                <h3 class="tarjeta-titulo">@Iconos.Svg("aprobar") Registrar devolución</h3>
+                <span class="text-suave small">@Model.Devoluciones.Total en uso</span>
+            </div>
+            @if (Model.Devoluciones.Elementos.Count == 0)
+            {
+                <div class="vacio"><p class="mb-0">No hay recursos en uso por devolver.</p></div>
+            }
+            else
+            {
+                @foreach (var r in Model.Devoluciones.Elementos)
+                {
+                    <form asp-action="Devolucion" asp-route-id="@r.IdReserva" method="post" class="tarjeta-cuerpo border-bottom">
+                        <div class="d-flex justify-content-between flex-wrap gap-1 mb-2">
+                            <a asp-controller="Reservas" asp-action="Detalle" asp-route-id="@r.IdReserva">@r.RecursoNombre</a>
+                            <span class="text-suave small">@r.UsuarioNombre · @r.Inicio.ToString("dd/MM HH:mm") - @r.Fin.ToString("HH:mm")</span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <select name="Estado" class="form-select form-select-sm w-auto" aria-label="Estado de la devolución"
+                                    asp-items="TextosDevolucion.Opciones()"></select>
+                            <input name="Observacion" class="form-control form-control-sm flex-fill" maxlength="500"
+                                   placeholder="Observación (obligatoria si está Dañado o Incompleto)" aria-label="Observación" />
+                            <button type="submit" class="btn btn-primary btn-sm">Devolver</button>
+                        </div>
+                    </form>
+                }
+                @if (Model.Devoluciones.TotalPaginas > 1)
+                {
+                    <nav class="paginacion p-3" aria-label="Paginación de devoluciones">
+                        @for (var p = 1; p <= Model.Devoluciones.TotalPaginas; p++)
+                        {
+                            if (p == Model.Devoluciones.Pagina) { <span class="actual" aria-current="page">@p</span> }
+                            else { <a asp-action="Index" asp-route-busqueda="@Model.Busqueda" asp-route-paginaEntregas="@Model.Entregas.Pagina" asp-route-paginaDevoluciones="@p">@p</a> }
+                        }
+                    </nav>
+                }
+            }
+        </div>
+    </div>
+</div>
