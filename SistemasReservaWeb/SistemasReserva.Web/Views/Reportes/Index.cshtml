@@ -1,0 +1,41 @@
+@model ReportesViewModel
+@{
+    ViewData["Title"] = "Reportes";
+}
+<div class="mb-4">
+    <h2 class="h4 mb-1">Reportes CSV</h2>
+    <p class="text-suave mb-0">Elija un rango de fechas (opcional) y descargue el reporte. Se abre directamente en Excel.</p>
+</div>
+
+<form asp-action="Index" method="get" class="tarjeta tarjeta-cuerpo mb-4">
+    <div class="d-flex flex-wrap gap-3 align-items-end">
+        <div>
+            <label for="desde" class="form-label">Desde</label>
+            <input id="desde" name="desde" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div>
+            <label for="hasta" class="form-label">Hasta</label>
+            <input id="hasta" name="hasta" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <button type="submit" class="btn btn-suave">@Iconos.Svg("filtro") Aplicar rango</button>
+    </div>
+    <p class="text-suave small mt-2 mb-0">El rango se aplica a la fecha de inicio de cada reserva. Sin fechas se incluye todo el historial.</p>
+</form>
+
+<div class="row g-3">
+    @foreach (var r in ReportesViewModel.Reportes)
+    {
+        <div class="col-md-6">
+            <div class="tarjeta tarjeta-cuerpo h-100 d-flex flex-column">
+                <h3 class="h6">@r.Titulo</h3>
+                <p class="text-suave small flex-grow-1">@r.Descripcion</p>
+                <div>
+                    <a class="btn btn-primary btn-sm" asp-action="Descargar" asp-route-reporte="@r.Clave"
+                       asp-route-desde="@Model.Desde?.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta?.ToString("yyyy-MM-dd")">
+                        @Iconos.Svg("descargar") Descargar CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

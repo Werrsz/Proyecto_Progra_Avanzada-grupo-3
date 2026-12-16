@@ -1,0 +1,104 @@
+@model SancionesViewModel
+@{
+    ViewData["Title"] = "Sanciones";
+}
+<div class="mb-4">
+    <h2 class="h4 mb-1">Sanciones</h2>
+    <p class="text-suave mb-0">Un usuario sancionado no puede reservar. Las automáticas las crea el sistema por ausencias; las manuales, usted, por una devolución dañada o incompleta.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form asp-action="Index" method="get" class="tarjeta tarjeta-cuerpo mb-3">
+            <div class="d-flex flex-wrap gap-2">
+                <select name="estado" class="form-select w-auto" aria-label="Estado" asp-items="TextosSancion.Estados(Model.Estado)">
+                    <option value="">Todas</option>
+                </select>
+                <button type="submit" class="btn btn-suave">@Iconos.Svg("filtro") Filtrar</button>
+            </div>
+        </form>
+
+        @if (Model.Sanciones.Elementos.Count == 0)
+        {
+            <div class="tarjeta vacio"><p class="mb-0">No hay sanciones para mostrar.</p></div>
+        }
+        else
+        {
+            <div class="tarjeta">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Usuario</th><th>Tipo</th><th>Motivo</th><th>Vigencia</th><th>Estado</th><th class="text-end">Acción</th></tr></thead>
+                        <tbody>
+                            @foreach (var s in Model.Sanciones.Elementos)
+                            {
+                                <tr>
+                                    <td>@s.Sancionado<div class="text-suave small">@s.CorreoSancionado</div></td>
+                                    <td>@TextosSancion.Tipo(s.Tipo)<div class="text-suave small">@s.Sancionador</div></td>
+                                    <td>@s.Motivo</td>
+                                    <td class="text-nowrap">@FechasVista.FechaHora(s.FechaInicio)<br />@FechasVista.FechaHora(s.FechaFin)</td>
+                                    <td>
+                                        <span class="chip @TextosSancion.Chip(s.Estado)">@TextosSancion.Estado(s.Estado)</span>
+                                        @if (s.FechaLevantada is { } levantada)
+                                        {
+                                            <div class="text-suave small">@s.UsuarioLevanto · @FechasVista.FechaHora(levantada)</div>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        @if (s.Estado == EstadoSancion.Activa)
+                                        {
+                                            <form asp-action="Levantar" asp-route-id="@s.IdSancion" method="post">
+                                                <button type="submit" class="btn btn-suave btn-sm">Levantar</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Model.Sanciones.TotalPaginas > 1)
+                {
+                    <nav class="paginacion p-3" aria-label="Paginación de sanciones">
+                        @for (var p = 1; p <= Model.Sanciones.TotalPaginas; p++)
+                        {
+                            if (p == Model.Sanciones.Pagina) { <span class="actual" aria-current="page">@p</span> }
+                            else { <a asp-action="Index" asp-route-estado="@Model.Estado" asp-route-pagina="@p">@p</a> }
+                        }
+                    </nav>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-xl-4">
+        <form asp-action="Crear" method="post" class="tarjeta tarjeta-cuerpo">
+            <h3 class="h6 mb-3">@Iconos.Svg("sancion") Nueva sanción manual</h3>
+            @if (Model.RegistrosParaRevision.Count == 0)
+            {
+                <p class="text-suave mb-0">No hay devoluciones dañadas o incompletas pendientes de revisión.</p>
+            }
+            else
+            {
+                <div class="mb-3">
+                    <label for="IdRegistro" class="form-label">Devolución</label>
+                    <select id="IdRegistro" name="IdRegistro" class="form-select" required>
+                        <option value="">Seleccione…</option>
+                        @foreach (var r in Model.RegistrosParaRevision)
+                        {
+                            <option value="@r.IdRegistro">@r.Usuario · @r.Recurso · @TextosDevolucion.Estado(r.EstadoDevolucion ?? EstadoDevolucion.Conforme)</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="Motivo" class="form-label">Motivo</label>
+                    <input id="Motivo" name="Motivo" class="form-control" maxlength="500" required />
+                </div>
+                <div class="mb-3">
+                    <label for="DuracionDias" class="form-label">Duración (días)</label>
+                    <input id="DuracionDias" name="DuracionDias" type="number" min="1" max="365" class="form-control" required />
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Sancionar</button>
+            }
+        </form>
+    </div>
+</div>
