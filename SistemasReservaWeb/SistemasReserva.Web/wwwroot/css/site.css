@@ -304,3 +304,31 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 { letter-spacing: -.02em; font-weigh
 [data-bs-theme="light"] .solo-oscuro,
 [data-bs-theme="dark"] .solo-claro { display: none; }
 .min-w-0 { min-width: 0; }
+
+/* ---------- Calendario del dashboard ---------- */
+.cal-cabecera-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; margin-bottom: .35rem; text-align: center; font-size: .75rem; font-weight: 650; color: var(--sr-texto-suave); text-transform: uppercase; letter-spacing: .04em; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; }
+.cal-celda {
+  min-width: 0; height: 5.25rem; padding: .4rem; border-radius: .55rem; border: 1px solid var(--sr-borde);
+  background: var(--sr-superficie); text-align: left; display: flex; flex-direction: column; gap: .2rem;
+  overflow: hidden; cursor: pointer; transition: border-color .15s, background-color .15s;
+}
+.cal-celda:hover { border-color: rgba(var(--sr-acento-rgb), .5); background: var(--bs-tertiary-bg); }
+.cal-celda.fuera { opacity: .42; }
+.cal-celda.hoy { border-color: var(--sr-acento); box-shadow: inset 0 0 0 1px var(--sr-acento); }
+.cal-celda.seleccionada { background: var(--sr-acento-suave); border-color: var(--sr-acento); }
+.cal-num { font-size: .78rem; font-weight: 650; line-height: 1.2; color: var(--bs-body-color); }
+.cal-celda.hoy .cal-num { color: var(--sr-acento); }
+.cal-pildora {
+  display: block; width: 100%; min-width: 0; font-size: .68rem; font-weight: 600; line-height: 1.25; padding: .12rem .35rem;
+  border-radius: .35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cal-pildora.reserva { background: var(--sr-acento-suave); color: var(--sr-acento); }
+.cal-pildora.pendiente { background: rgba(245, 158, 11, .16); color: #b45309; }
+.cal-pildora.bloqueo { background: rgba(239, 68, 68, .13); color: #dc2626; }
+[data-bs-theme="dark"] .cal-pildora.pendiente { color: #fbbf24; }
+[data-bs-theme="dark"] .cal-pildora.bloqueo { color: #f87171; }
+@media (max-width: 575.98px) {
+  .cal-celda { height: 3.1rem; padding: .25rem; }
+  .cal-pildora { font-size: 0; height: 6px; padding: 0; border-radius: 99px; }
+}

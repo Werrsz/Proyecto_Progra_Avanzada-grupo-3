@@ -1,4 +1,5 @@
 using Abstracciones.Modelos;
+using Abstracciones.Modelos.Reportes;
 using Microsoft.EntityFrameworkCore;
 
 namespace DA.Contexto;
@@ -17,6 +18,8 @@ public class ContextoDb(DbContextOptions<ContextoDb> options) : DbContext(option
     public DbSet<BitacoraReserva> BitacorasReserva => Set<BitacoraReserva>();
     public DbSet<Aprobacion> Aprobaciones => Set<Aprobacion>();
     public DbSet<RegistroDeUso> RegistrosUso => Set<RegistroDeUso>();
+    public DbSet<Sancion> Sanciones => Set<Sancion>();
+    public DbSet<OcupacionRecursoFila> OcupacionRecursoFilas => Set<OcupacionRecursoFila>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Cada entidad se configura con Fluent API en DA/Configuraciones (IEntityTypeConfiguration<T>).

@@ -1,5 +1,6 @@
 using Abstracciones.Constantes;
 using Abstracciones.DTOs.Reserva;
+using Abstracciones.Interfaces.Flujo.IPrediccionNoShowFlujo;
 using Abstracciones.Interfaces.Flujo.IReservaConsultaFlujo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,9 @@ namespace SistemasReserva.API.Controllers;
 [Authorize]
 [Produces("application/json")]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-public class ReservaConsultaController(IReservaConsultaFlujo consultaFlujo) : ControllerBase
+public class ReservaConsultaController(
+    IReservaConsultaFlujo consultaFlujo,
+    IPrediccionNoShowFlujo prediccionNoShow) : ControllerBase
 {
     private const string RolesQueReservan = $"{Roles.Usuario},{Roles.Aprobador},{Roles.Administrador}";
 
@@ -31,6 +34,15 @@ public class ReservaConsultaController(IReservaConsultaFlujo consultaFlujo) : Co
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<PaginaDto<ReservaRespuestaDto>>> Pendientes([FromQuery] ReservaFiltroDto filtro) =>
         Ok(await consultaFlujo.ListarPendientesParaAprobar(IdUsuarioActual(), filtro));
+
+    /// <summary>HU-18: predicción informativa del riesgo de ausencia (NoShow) con ML.NET.</summary>
+    [HttpGet("{id:int}/riesgo-noshow")]
+    [Authorize(Roles = $"{Roles.Administrador},{Roles.Aprobador}")]
+    [ProducesResponseType<RiesgoNoShowDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RiesgoNoShowDto>> RiesgoNoShow(int id) =>
+        Ok(await prediccionNoShow.PredecirRiesgo(id));
 
     private int IdUsuarioActual() => int.Parse(User.FindFirst(ClaimsJwt.IdUsuario)!.Value);
 }

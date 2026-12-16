@@ -1,5 +1,6 @@
 using Abstracciones.Constantes;
 using Abstracciones.DTOs.Recurso;
+using Abstracciones.Interfaces.Flujo.ICalendarioFlujo;
 using Abstracciones.Interfaces.Flujo.IRecursoFlujo;
 using Abstracciones.Interfaces.Flujo.IValidadores;
 using Microsoft.AspNetCore.Authorization;
@@ -12,7 +13,10 @@ namespace SistemasReserva.API.Controllers;
 [Authorize]
 [Produces("application/json")]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-public class RecursoController(IRecursoFlujo recursoFlujo, IValidadorDisponibilidadRecurso validadorDisponibilidad)
+public class RecursoController(
+    IRecursoFlujo recursoFlujo,
+    IValidadorDisponibilidadRecurso validadorDisponibilidad,
+    ICalendarioFlujo calendarioFlujo)
     : ControllerBase
 {
     [HttpGet]
@@ -31,6 +35,14 @@ public class RecursoController(IRecursoFlujo recursoFlujo, IValidadorDisponibili
     public async Task<ActionResult<DisponibilidadRespuestaDto>> Disponibilidad(
         int id, [FromQuery] DateTime inicio, [FromQuery] DateTime fin, [FromQuery] int asistentes = 1) =>
         Ok(await validadorDisponibilidad.Evaluar(id, inicio, fin, asistentes));
+
+    /// <summary>HU-19: calendario semanal de ocupación del recurso (horarios, reservas activas y bloqueos).</summary>
+    [HttpGet("{id:int}/calendario")]
+    [ProducesResponseType<CalendarioSemanaDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CalendarioSemanaDto>> Calendario(int id, [FromQuery] DateOnly? fecha = null) =>
+        Ok(await calendarioFlujo.ObtenerSemana(id, fecha));
 
     [HttpPost]
     [Authorize(Roles = Roles.Administrador)]

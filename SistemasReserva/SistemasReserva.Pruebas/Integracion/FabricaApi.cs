@@ -7,6 +7,8 @@ using Abstracciones.Interfaces.DA.IRegistroUsoDA;
 using Abstracciones.Interfaces.DA.IReservaConsultaDA;
 using Abstracciones.Interfaces.DA.IReservaDA;
 using Abstracciones.Interfaces.DA.IReservaSeguimientoDA;
+using Abstracciones.Interfaces.DA.IReporteDA;
+using Abstracciones.Interfaces.DA.ISancionDA;
 using Abstracciones.Interfaces.DA.ITransaccionDA;
 using Abstracciones.Interfaces.DA.IUsuarioDA;
 using Abstracciones.Modelos;
@@ -74,6 +76,8 @@ public sealed class FabricaApi : WebApplicationFactory<Program>
             Reemplazar<IRecursoDa>(servicios, new RecursoDaEnMemoria(Datos));
             Reemplazar<ITransaccionDa>(servicios, new TransaccionDaEnMemoria());
             Reemplazar<IRecursoAprobadorDa>(servicios, Mock.Of<IRecursoAprobadorDa>());
+            Reemplazar<ISancionDa>(servicios, new SancionDaEnMemoria(Datos));
+            Reemplazar<IReporteDa>(servicios, new ReporteDaEnMemoria());
         });
     }
 

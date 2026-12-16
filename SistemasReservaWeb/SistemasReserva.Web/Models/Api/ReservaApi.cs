@@ -27,3 +27,9 @@ public record ReservaApi(
     EstadoReserva Estado,
     DateTime FechaCreacion,
     string Version);
+
+public record RiesgoNoShowApi(
+    int IdReserva,
+    int? Porcentaje,
+    string Etiqueta,
+    bool TieneDatosSuficientes);

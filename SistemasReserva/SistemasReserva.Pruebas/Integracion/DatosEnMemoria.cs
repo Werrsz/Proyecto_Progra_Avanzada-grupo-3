@@ -9,7 +9,10 @@ using Abstracciones.Interfaces.DA.IReservaSeguimientoDA;
 using Abstracciones.Interfaces.DA.ITransaccionDA;
 using Abstracciones.Interfaces.DA.IUsuarioDA;
 using Abstracciones.Interfaces.DA.IAprobacionDA;
+using Abstracciones.Interfaces.DA.IReporteDA;
+using Abstracciones.Interfaces.DA.ISancionDA;
 using Abstracciones.Modelos;
+using Abstracciones.Modelos.Reportes;
 
 namespace SistemasReserva.Pruebas.Integracion;
 
@@ -30,6 +33,7 @@ public sealed class DatosEnMemoria
     public List<Aprobacion> Aprobaciones { get; } = [];
     public List<RegistroDeUso> Registros { get; } = [];
     public List<Recurso> Recursos { get; } = [];
+    public List<Sancion> Sanciones { get; } = [];
     public Dictionary<int, int> ReservasFuturasPorRecurso { get; } = [];
 
     /// <summary>Si es verdadero, el próximo cambio de estado falla como si otro usuario hubiera modificado la reserva (409).</summary>
@@ -131,6 +135,35 @@ internal sealed class RegistroUsoDaEnMemoria(DatosEnMemoria datos) : IRegistroUs
     public Task<RegistroDeUso?> ObtenerPorReserva(int idReserva) =>
         Task.FromResult(datos.Registros.FirstOrDefault(r => r.IdReserva == idReserva));
 
+    public Task<RegistroDeUso?> ObtenerPorId(int idRegistro)
+    {
+        var r = datos.Registros.FirstOrDefault(x => x.IdRegistro == idRegistro);
+        if (r is not null)
+        {
+            r.Reserva ??= datos.Reservas.FirstOrDefault(res => res.IdReserva == r.IdReserva);
+        }
+        return Task.FromResult(r);
+    }
+
+    public Task<List<RegistroDeUso>> ListarParaRevision()
+    {
+        var sancionados = datos.Sanciones.Where(s => s.IdRegistro is not null).Select(s => s.IdRegistro!.Value).ToHashSet();
+        var lista = datos.Registros
+            .Where(r => r.RequiereRevision && !sancionados.Contains(r.IdRegistro))
+            .OrderByDescending(r => r.Devolucion)
+            .ToList();
+        foreach (var r in lista)
+        {
+            r.Reserva ??= datos.Reservas.FirstOrDefault(res => res.IdReserva == r.IdReserva);
+            if (r.Reserva is not null)
+            {
+                r.Reserva.Usuario ??= datos.Usuarios.FirstOrDefault(u => u.IdUsuario == r.Reserva.IdUsuarioSolicita);
+                r.Reserva.Recurso ??= datos.Recursos.FirstOrDefault(rec => rec.IdRecurso == r.Reserva.IdRecurso);
+            }
+        }
+        return Task.FromResult(lista);
+    }
+
     public Task<RegistroDeUso?> RegistrarDevolucion(
         int idRegistro, DateTime devolucion, EstadoDevolucion estado, string? observacion, bool requiereRevision)
     {
@@ -155,6 +188,21 @@ internal sealed class ReservaConsultaDaEnMemoria(DatosEnMemoria datos) : IReserv
             .Skip((c.Pagina - 1) * c.Tamano).Take(c.Tamano).ToList();
         return Task.FromResult((pagina, total));
     }
+
+    public Task<List<Reserva>> ListarHistorialParaMl() =>
+        Task.FromResult(datos.Reservas
+            .Where(r => r.Estado == EstadoReserva.Completada || r.Estado == EstadoReserva.NoShow)
+            .OrderBy(r => r.FechaInicio)
+            .ToList());
+
+    public Task<List<Reserva>> ListarOcupadasEnRango(int idRecurso, DateTime desde, DateTime hastaExclusivo) =>
+        Task.FromResult(datos.Reservas
+            .Where(r => r.IdRecurso == idRecurso
+                        && (r.Estado == EstadoReserva.Aprobada || r.Estado == EstadoReserva.EnUso)
+                        && r.FechaInicio < hastaExclusivo
+                        && r.FechaFin > desde)
+            .OrderBy(r => r.FechaInicio)
+            .ToList());
 }
 
 internal sealed class ReservaSeguimientoDaEnMemoria(DatosEnMemoria datos) : IReservaSeguimientoDa
@@ -194,4 +242,140 @@ internal sealed class RecursoDaEnMemoria(DatosEnMemoria datos) : IRecursoDa
 internal sealed class TransaccionDaEnMemoria : ITransaccionDa
 {
     public Task<T> Ejecutar<T>(Func<Task<T>> operacion) => operacion();
+}
+
+internal sealed class SancionDaEnMemoria(DatosEnMemoria datos) : ISancionDa
+{
+    public Task<Sancion> Crear(Sancion sancion)
+    {
+        lock (datos.Sanciones)
+        {
+            sancion.IdSancion = datos.Sanciones.Count + 1;
+            datos.Sanciones.Add(sancion);
+        }
+        return Task.FromResult(sancion);
+    }
+
+    public Task<Sancion?> Obtener(int idSancion)
+    {
+        lock (datos.Sanciones)
+        {
+            var s = datos.Sanciones.FirstOrDefault(x => x.IdSancion == idSancion);
+            if (s is not null) CompletarNavegacion(s);
+            return Task.FromResult(s);
+        }
+    }
+
+    public Task<Sancion?> ObtenerActiva(int idUsuario, DateTime ahora)
+    {
+        lock (datos.Sanciones)
+        {
+            return Task.FromResult(datos.Sanciones
+                .Where(s => s.IdSancionado == idUsuario && s.Activo && s.FechaFin > ahora)
+                .OrderByDescending(s => s.FechaFin)
+                .FirstOrDefault());
+        }
+    }
+
+    public Task<Sancion?> ObtenerUltimaAutomatica(int idUsuario)
+    {
+        lock (datos.Sanciones)
+        {
+            return Task.FromResult(datos.Sanciones
+                .Where(s => s.IdSancionado == idUsuario && s.Tipo == TipoSancion.Automatica)
+                .OrderByDescending(s => s.FechaInicio)
+                .FirstOrDefault());
+        }
+    }
+
+    public Task<bool> ExistePorRegistro(int idRegistro)
+    {
+        lock (datos.Sanciones)
+            return Task.FromResult(datos.Sanciones.Any(s => s.IdRegistro == idRegistro));
+    }
+
+    public Task<(List<Sancion> Elementos, int Total)> Listar(SancionConsulta consulta)
+    {
+        lock (datos.Sanciones)
+        {
+            IEnumerable<Sancion> q = datos.Sanciones;
+            q = consulta.Estado switch
+            {
+                EstadoSancion.Activa => q.Where(s => s.Activo && s.FechaFin > consulta.Ahora),
+                EstadoSancion.Vencida => q.Where(s => s.IdUsuarioLevanto is null && (!s.Activo || s.FechaFin <= consulta.Ahora)),
+                EstadoSancion.Levantada => q.Where(s => s.IdUsuarioLevanto is not null),
+                _ => q
+            };
+            var lista = q.OrderByDescending(s => s.FechaInicio).ThenByDescending(s => s.IdSancion).ToList();
+            var total = lista.Count;
+            var pagina = lista.Skip((consulta.Pagina - 1) * consulta.Tamano).Take(consulta.Tamano).ToList();
+            foreach (var s in pagina) CompletarNavegacion(s);
+            return Task.FromResult((pagina, total));
+        }
+    }
+
+    public Task<int> ContarAusencias(int idUsuario, DateTime desde) =>
+        Task.FromResult(datos.Reservas.Count(r => r.IdUsuarioSolicita == idUsuario && r.Estado == EstadoReserva.NoShow && r.FechaInicio >= desde));
+
+    public Task<List<int>> ListarUsuariosConAusencias(DateTime desde, int minimo, DateTime ahora) =>
+        Task.FromResult(new List<int>());
+
+    public Task<List<int>> ListarVencidas(DateTime ahora)
+    {
+        lock (datos.Sanciones)
+            return Task.FromResult(datos.Sanciones.Where(s => s.Activo && s.FechaFin <= ahora).Select(s => s.IdSancion).ToList());
+    }
+
+    public Task<bool> Vencer(int idSancion, DateTime ahora)
+    {
+        lock (datos.Sanciones)
+        {
+            var s = datos.Sanciones.FirstOrDefault(x => x.IdSancion == idSancion && x.Activo && x.FechaFin <= ahora);
+            if (s is null) return Task.FromResult(false);
+            s.Activo = false;
+            return Task.FromResult(true);
+        }
+    }
+
+    public Task<bool> Levantar(int idSancion, int idAdministrador, DateTime ahora)
+    {
+        lock (datos.Sanciones)
+        {
+            var s = datos.Sanciones.FirstOrDefault(x => x.IdSancion == idSancion && x.Activo);
+            if (s is null) return Task.FromResult(false);
+            s.Activo = false;
+            s.IdUsuarioLevanto = idAdministrador;
+            s.FechaLevantada = ahora;
+            return Task.FromResult(true);
+        }
+    }
+
+    private void CompletarNavegacion(Sancion s)
+    {
+        s.Sancionado ??= datos.Usuarios.FirstOrDefault(u => u.IdUsuario == s.IdSancionado);
+        if (s.IdSancionador is int idSanc) s.Sancionador ??= datos.Usuarios.FirstOrDefault(u => u.IdUsuario == idSanc);
+        if (s.IdUsuarioLevanto is int idLev) s.UsuarioLevanto ??= datos.Usuarios.FirstOrDefault(u => u.IdUsuario == idLev);
+    }
+}
+
+internal sealed class ReporteDaEnMemoria : IReporteDa
+{
+    public Task<List<OcupacionRecursoFila>> OcupacionPorPeriodo(DateTime? desde, DateTime? hastaExclusivo) =>
+        Task.FromResult(new List<OcupacionRecursoFila>
+        {
+            new()
+            {
+                Codigo = "SALA-101", Nombre = "Sala de estudio 101", Tipo = "Sala",
+                TotalReservas = 2, Completadas = 1, NoShow = 1, HorasReservadas = 3
+            }
+        });
+
+    public Task<List<ReservasPorUsuarioFila>> ReservasPorUsuario(DateTime? desde, DateTime? hastaExclusivo) =>
+        Task.FromResult(new List<ReservasPorUsuarioFila>());
+
+    public Task<List<AusenciasSancionesFila>> AusenciasYSanciones(DateTime? desde, DateTime? hastaExclusivo, DateTime ahora) =>
+        Task.FromResult(new List<AusenciasSancionesFila>());
+
+    public Task<List<RecursoSolicitadoFila>> RecursosMasSolicitados(DateTime? desde, DateTime? hastaExclusivo) =>
+        Task.FromResult(new List<RecursoSolicitadoFila>());
 }

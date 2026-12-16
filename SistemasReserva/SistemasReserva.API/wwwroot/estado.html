@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Estado del Servicio · Reservas Universitarias</title>
+    <style>
+        body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; padding: 2rem; background: #0f172a; color: #e2e8f0; display: grid; place-items: center; min-height: 100vh; box-sizing: border-box; }
+        .card { max-width: 540px; width: 100%; background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 1.75rem; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+        .badge { display: inline-flex; align-items: center; gap: .45rem; background: rgba(16,185,129,.15); color: #34d399; padding: .3rem .75rem; border-radius: 999px; font-weight: 600; font-size: .85rem; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; }
+        h1 { margin: 1rem 0 .5rem; font-size: 1.35rem; }
+        p { color: #94a3b8; line-height: 1.5; margin: 0 0 1.25rem; }
+        ul { list-style: none; padding: 0; margin: 0; border-top: 1px solid #334155; }
+        li { display: flex; justify-content: space-between; padding: .65rem 0; border-bottom: 1px solid #334155; font-size: .92rem; }
+        a { color: #818cf8; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <span class="badge"><span class="dot"></span> Operativo</span>
+        <h1>API de Reservas Universitarias</h1>
+        <p>Página estática de estado público del sistema (SC-701 Programación Avanzada en Web · Grupo 3).</p>
+        <ul>
+            <li><span>Documentación OpenAPI / Scalar</span><a href="/scalar/v1">/scalar/v1</a></li>
+            <li><span>Esquema OpenAPI JSON</span><a href="/openapi/v1.json">/openapi/v1.json</a></li>
+            <li><span>Autenticación</span><span>JWT Bearer</span></li>
+        </ul>
+    </main>
+</body>
+</html>

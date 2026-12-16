@@ -899,6 +899,38 @@ namespace DA.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Abstracciones.Modelos.Reportes.OcupacionRecursoFila", b =>
+                {
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Completadas")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("HorasReservadas")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("NoShow")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TotalReservas")
+                        .HasColumnType("int");
+
+                    b.ToTable((string)null);
+
+                    b.ToView(null, (string)null);
+                });
+
             modelBuilder.Entity("Abstracciones.Modelos.Reserva", b =>
                 {
                     b.Property<int>("IdReserva")
@@ -992,6 +1024,66 @@ namespace DA.Migrations
                         {
                             IdRol = 4,
                             Nombre = "Recepcion"
+                        });
+                });
+
+            modelBuilder.Entity("Abstracciones.Modelos.Sancion", b =>
+                {
+                    b.Property<int>("IdSancion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdSancion"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("FechaFin")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaInicio")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaLevantada")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("IdRegistro")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdSancionado")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("IdSancionador")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("IdUsuarioLevanto")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("IdSancion");
+
+                    b.HasIndex("IdRegistro")
+                        .IsUnique()
+                        .HasFilter("[IdRegistro] IS NOT NULL");
+
+                    b.HasIndex("IdSancionador");
+
+                    b.HasIndex("IdUsuarioLevanto");
+
+                    b.HasIndex("IdSancionado", "Activo");
+
+                    b.ToTable("Sanciones", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Sanciones_Rango", "[FechaFin] > [FechaInicio]");
                         });
                 });
 
@@ -1207,6 +1299,38 @@ namespace DA.Migrations
                     b.Navigation("Recurso");
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Abstracciones.Modelos.Sancion", b =>
+                {
+                    b.HasOne("Abstracciones.Modelos.RegistroDeUso", "Registro")
+                        .WithMany()
+                        .HasForeignKey("IdRegistro")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Abstracciones.Modelos.Usuario", "Sancionado")
+                        .WithMany()
+                        .HasForeignKey("IdSancionado")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Abstracciones.Modelos.Usuario", "Sancionador")
+                        .WithMany()
+                        .HasForeignKey("IdSancionador")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Abstracciones.Modelos.Usuario", "UsuarioLevanto")
+                        .WithMany()
+                        .HasForeignKey("IdUsuarioLevanto")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Registro");
+
+                    b.Navigation("Sancionado");
+
+                    b.Navigation("Sancionador");
+
+                    b.Navigation("UsuarioLevanto");
                 });
 
             modelBuilder.Entity("Abstracciones.Modelos.Usuario", b =>

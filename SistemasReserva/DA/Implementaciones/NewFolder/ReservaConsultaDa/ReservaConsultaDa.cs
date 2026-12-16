@@ -1,4 +1,5 @@
-﻿using Abstracciones.Interfaces.DA.IReservaConsultaDA;
+﻿using Abstracciones.Enums;
+using Abstracciones.Interfaces.DA.IReservaConsultaDA;
 using Abstracciones.Modelos;
 using DA.Contexto;
 using Microsoft.EntityFrameworkCore;
@@ -47,4 +48,22 @@ public class ReservaConsultaDa(ContextoDb contexto) : IReservaConsultaDa
 
         return (elementos, total);
     }
+
+    public async Task<List<Reserva>> ListarHistorialParaMl() =>
+        await contexto.Reservas
+            .AsNoTracking()
+            .Include(r => r.Recurso)
+            .Where(r => r.Estado == EstadoReserva.Completada || r.Estado == EstadoReserva.NoShow)
+            .OrderBy(r => r.FechaInicio)
+            .ToListAsync();
+
+    public async Task<List<Reserva>> ListarOcupadasEnRango(int idRecurso, DateTime desde, DateTime hastaExclusivo) =>
+        await contexto.Reservas
+            .AsNoTracking()
+            .Where(r => r.IdRecurso == idRecurso
+                        && (r.Estado == EstadoReserva.Aprobada || r.Estado == EstadoReserva.EnUso)
+                        && r.FechaInicio < hastaExclusivo
+                        && r.FechaFin > desde)
+            .OrderBy(r => r.FechaInicio)
+            .ToListAsync();
 }

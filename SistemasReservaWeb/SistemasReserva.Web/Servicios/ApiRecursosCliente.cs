@@ -24,6 +24,7 @@ public interface IApiRecursosCliente
     Task QuitarAprobador(int idRecurso, int idUsuario);
 
     Task<DisponibilidadApi> ConsultarDisponibilidad(int idRecurso, DateTime inicio, DateTime fin, int asistentes);
+    Task<CalendarioSemanaApi> ObtenerCalendario(int idRecurso, DateOnly? fecha = null);
 }
 
 /// <summary>Cliente tipado de recursos. TokenJwtHandler le agrega el Bearer a cada petición.</summary>
@@ -64,6 +65,11 @@ public class ApiRecursosCliente(HttpClient http) : ApiClienteBase(http), IApiRec
     public Task<DisponibilidadApi> ConsultarDisponibilidad(int idRecurso, DateTime inicio, DateTime fin, int asistentes) =>
         GetAsync<DisponibilidadApi>(
             $"{Ruta}/{idRecurso}/disponibilidad?inicio={Formato(inicio)}&fin={Formato(fin)}&asistentes={asistentes}");
+
+    public Task<CalendarioSemanaApi> ObtenerCalendario(int idRecurso, DateOnly? fecha = null) =>
+        GetAsync<CalendarioSemanaApi>(fecha is { } f
+            ? $"{Ruta}/{idRecurso}/calendario?fecha={f:yyyy-MM-dd}"
+            : $"{Ruta}/{idRecurso}/calendario");
 
     private static string Formato(DateTime fecha) =>
         Uri.EscapeDataString(fecha.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture));

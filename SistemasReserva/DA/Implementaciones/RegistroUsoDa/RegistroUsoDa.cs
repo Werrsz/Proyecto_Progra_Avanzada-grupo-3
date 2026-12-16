@@ -21,6 +21,21 @@ public class RegistroUsoDa(ContextoDb contexto) : IRegistroUsoDa
             .Include(r => r.UsuarioRecepcion)
             .FirstOrDefaultAsync(r => r.IdReserva == idReserva);
 
+    public async Task<RegistroDeUso?> ObtenerPorId(int idRegistro) =>
+        await contexto.RegistrosUso
+            .AsNoTracking()
+            .Include(r => r.Reserva)
+            .FirstOrDefaultAsync(r => r.IdRegistro == idRegistro);
+
+    public async Task<List<RegistroDeUso>> ListarParaRevision() =>
+        await contexto.RegistrosUso
+            .AsNoTracking()
+            .Include(r => r.Reserva!).ThenInclude(res => res.Usuario)
+            .Include(r => r.Reserva!).ThenInclude(res => res.Recurso)
+            .Where(r => r.RequiereRevision && !contexto.Sanciones.Any(s => s.IdRegistro == r.IdRegistro))
+            .OrderByDescending(r => r.Devolucion)
+            .ToListAsync();
+
     public async Task<RegistroDeUso?> RegistrarDevolucion(
         int idRegistro, DateTime devolucion, EstadoDevolucion estado, string? observacion, bool requiereRevision)
     {

@@ -1,0 +1,166 @@
+@{
+    ViewData["Title"] = "Calendario de ocupación";
+    var activos = ViewData["RecursosActivos"] as List<RecursoApi> ?? [];
+    var seleccionado = (int)(ViewData["IdRecursoSeleccionado"] ?? 0);
+}
+
+<div class="mb-4">
+    <h2 class="h4 mb-1">Calendario semanal de ocupación</h2>
+    <p class="text-suave mb-0">Elegí un recurso activo y una semana. Hacé clic en cualquier bloque libre para iniciar una reserva.</p>
+</div>
+
+@if (activos.Count == 0)
+{
+    <div class="tarjeta vacio">
+        <span class="icono-caja tono-indigo">@Iconos.Svg("calendario", "icono-lg")</span>
+        <h3 class="h5 text-body">No hay recursos activos</h3>
+        <p class="mb-0">Cuando existan recursos disponibles aparecerán en este calendario.</p>
+    </div>
+}
+else
+{
+    <div class="tarjeta tarjeta-cuerpo mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label for="calRecurso" class="form-label">Recurso activo</label>
+                <select id="calRecurso" class="form-select">
+                    @foreach (var r in activos)
+                    {
+                        <option value="@r.IdRecurso" selected="@(r.IdRecurso == seleccionado)">@r.Nombre (@r.Codigo) · Cap. @r.Capacidad</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="calFechaRef" class="form-label">Semana de</label>
+                <input type="date" id="calFechaRef" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-4 d-flex flex-wrap gap-2 justify-content-md-end">
+                <button type="button" class="btn btn-fantasma" id="semAnterior">‹ Anterior</button>
+                <button type="button" class="btn btn-fantasma" id="semHoy">Esta semana</button>
+                <button type="button" class="btn btn-fantasma" id="semSiguiente">Siguiente ›</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="tarjeta">
+        <div class="tarjeta-cabecera flex-wrap">
+            <div class="d-flex align-items-center gap-2">
+                <h3 class="tarjeta-titulo">@Iconos.Svg("calendario") <span id="semTitulo">Cargando semana...</span></h3>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <span class="chip chip-verde">Libre (clic para reservar)</span>
+                <span class="chip chip-acento">Reservado</span>
+                <span class="chip chip-rojo">Bloqueo</span>
+                <span class="chip">Cerrado</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle mb-0 text-center small" id="tablaSemana">
+                <thead><tr id="semCabecera"></tr></thead>
+                <tbody id="semCuerpo"></tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+(function () {
+    const selRecurso = document.getElementById('calRecurso');
+    const inpFecha = document.getElementById('calFechaRef');
+    if (!selRecurso || !inpFecha) return;
+
+    const urlSemana = '@Url.Action("Semana", "Calendario")';
+    const urlCrear = '@Url.Action("Crear", "Reservas")';
+    const titulo = document.getElementById('semTitulo');
+    const cabecera = document.getElementById('semCabecera');
+    const cuerpo = document.getElementById('semCuerpo');
+    const nombresDias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+    function sumarDias(iso, dias) {
+        const [y, m, d] = iso.split('-').map(Number);
+        const dt = new Date(y, m - 1, d + dias);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function horaMinutos(hhmm) {
+        const [h, m] = hhmm.split(':').map(Number);
+        return h * 60 + m;
+    }
+
+    async function cargar() {
+        const idRecurso = selRecurso.value;
+        const fecha = inpFecha.value;
+        const resp = await fetch(`${urlSemana}?idRecurso=${idRecurso}&fecha=${fecha}`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+
+        titulo.textContent = `${data.nombre} (${data.codigo}) · ${data.lunes} al ${data.domingo}`;
+
+        const dias = [];
+        for (let i = 0; i < 7; i++) dias.push(sumarDias(data.lunes, i));
+
+        cabecera.innerHTML = '<th style="width:76px">Hora</th>' +
+            dias.map((d, i) => `<th>${nombresDias[i]}<div class="fw-normal text-suave">${d.slice(5)}</div></th>`).join('');
+
+        const horariosPorDia = {};
+        (data.horarios || []).forEach(h => { horariosPorDia[h.dia] = h; });
+
+        const ocupados = (data.ocupados || []).map(o => ({
+            inicio: new Date(o.inicio),
+            fin: new Date(o.fin),
+            tipo: o.tipo,
+            titulo: o.titulo
+        }));
+
+        cuerpo.innerHTML = '';
+        for (let hora = 7; hora <= 21; hora++) {
+            const tr = document.createElement('tr');
+            const hh = String(hora).padStart(2, '0');
+            const hhSig = String(hora + 1).padStart(2, '0');
+            tr.innerHTML = `<td class="fw-semibold text-suave">${hh}:00</td>`;
+
+            dias.forEach(iso => {
+                const td = document.createElement('td');
+                td.style.padding = '.3rem';
+                const [y, m, d] = iso.split('-').map(Number);
+                const slotInicio = new Date(y, m - 1, d, hora, 0, 0);
+                const slotFin = new Date(y, m - 1, d, hora + 1, 0, 0);
+                const diaSemana = slotInicio.getDay();
+                const horario = horariosPorDia[diaSemana];
+
+                const dentroHorario = horario &&
+                    hora * 60 >= horaMinutos(horario.apertura) &&
+                    (hora + 1) * 60 <= horaMinutos(horario.cierre);
+
+                const evento = ocupados.find(o => o.inicio < slotFin && o.fin > slotInicio);
+
+                if (evento) {
+                    const cls = evento.tipo === 'Bloqueo' ? 'chip-rojo' : 'chip-acento';
+                    td.innerHTML = `<span class="chip ${cls} w-100 justify-content-center">${evento.titulo}</span>`;
+                } else if (!dentroHorario) {
+                    td.innerHTML = '<span class="text-suave opacity-50">—</span>';
+                } else {
+                    const a = document.createElement('a');
+                    a.href = `${urlCrear}?idRecurso=${data.idRecurso}&fecha=${iso}&desde=${hh}:00&hasta=${hhSig}:00`;
+                    a.className = 'btn btn-sm btn-outline-success w-100 py-1';
+                    a.textContent = 'Libre';
+                    td.appendChild(a);
+                }
+                tr.appendChild(td);
+            });
+
+            cuerpo.appendChild(tr);
+        }
+    }
+
+    selRecurso.addEventListener('change', cargar);
+    inpFecha.addEventListener('change', cargar);
+    document.getElementById('semAnterior').addEventListener('click', () => { inpFecha.value = sumarDias(inpFecha.value, -7); cargar(); });
+    document.getElementById('semSiguiente').addEventListener('click', () => { inpFecha.value = sumarDias(inpFecha.value, 7); cargar(); });
+    document.getElementById('semHoy').addEventListener('click', () => { inpFecha.value = '@DateTime.Today.ToString("yyyy-MM-dd")'; cargar(); });
+
+    cargar();
+})();
+</script>
+}

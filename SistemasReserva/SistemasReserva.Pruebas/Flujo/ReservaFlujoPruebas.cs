@@ -45,6 +45,7 @@ public class ReservaFlujoPruebas
         _flujo = new ReservaFlujo(
             _reservaDa.Object, _bitacoraDa.Object, _recursoDa.Object, _transaccion.Object,
             _disponibilidad.Object, _limites.Object, _solapamiento.Object,
+            Mock.Of<IValidadorSancionActiva>(),
             new RelojFijo(new DateTimeOffset(2026, 11, 24, 10, 0, 0, TimeSpan.Zero)));
     }
 

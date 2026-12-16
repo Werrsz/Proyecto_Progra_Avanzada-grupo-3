@@ -20,11 +20,13 @@ public class ServicioMenu : IServicioMenu
     [
         (new ItemMenu("Inicio", "inicio", "Home", "Index"), [Roles.Administrador, Roles.Aprobador, Roles.Usuario, Roles.Recepcion]),
         (new ItemMenu("Recursos", "recursos", "Recursos", "Index"), [Roles.Administrador, Roles.Aprobador, Roles.Usuario, Roles.Recepcion]),
+        (new ItemMenu("Calendario", "calendario", "Calendario", "Index"), [Roles.Usuario, Roles.Aprobador, Roles.Administrador]),
         (new ItemMenu("Mis reservas", "calendario", "Reservas", "Index"), [Roles.Usuario, Roles.Aprobador, Roles.Administrador]),
         (new ItemMenu("Aprobaciones", "aprobar", "Aprobaciones", "Index"), [Roles.Aprobador]),
         (new ItemMenu("Recepción", "recepcion", "Recepcion", "Index"), [Roles.Recepcion]),
         (new ItemMenu("Bitácora", "reloj", "Bitacora", "Index"), [Roles.Administrador]),
-        (new ItemMenu("Sanciones", "sancion", "Sanciones", "Index", Disponible: false), [Roles.Administrador]),
+        (new ItemMenu("Sanciones", "sancion", "Sanciones", "Index"), [Roles.Administrador]),
+        (new ItemMenu("Reportes", "filtro", "Reportes", "Index"), [Roles.Administrador]),
         (new ItemMenu("Usuarios", "usuarios", "Usuarios", "Index", Disponible: false), [Roles.Administrador])
     ];
 

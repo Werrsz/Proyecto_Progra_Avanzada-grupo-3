@@ -11,14 +11,21 @@ using Abstracciones.Interfaces.DA.IReservaSeguimientoDA;
 using Abstracciones.Interfaces.DA.IReservaConsultaDA;
 using Abstracciones.Interfaces.DA.IReservaDA;
 using Abstracciones.Interfaces.DA.IRolDA;
+using Abstracciones.Interfaces.DA.IReporteDA;
+using Abstracciones.Interfaces.DA.ISancionDA;
 using Abstracciones.Interfaces.DA.ITransaccionDA;
 using Abstracciones.Interfaces.DA.IUsuarioDA;
 using Abstracciones.Interfaces.Flujo.IAprobacionFlujo;
 using Abstracciones.Interfaces.Flujo.IAutenticacionFlujo;
 using Abstracciones.Interfaces.Flujo.IBloqueoFlujo;
+using Abstracciones.Interfaces.Flujo.ICalendarioFlujo;
 using Abstracciones.Interfaces.Flujo.IHistorialReservaFlujo;
+using Abstracciones.Interfaces.Flujo.IPrediccionNoShowFlujo;
 using Abstracciones.Interfaces.Flujo.IRegistroUsoFlujo;
+using Abstracciones.Interfaces.Flujo.IReporteFlujo;
+using Abstracciones.Interfaces.Flujo.ISancionFlujo;
 using Abstracciones.Interfaces.Flujo.ITareaReservasFlujo;
+using Abstracciones.Interfaces.Flujo.ITareaSancionesFlujo;
 using Abstracciones.Interfaces.Flujo.ICaracteristicaFlujo;
 using Abstracciones.Interfaces.Flujo.IHorarioRecursoFlujo;
 using Abstracciones.Interfaces.Flujo.IRecursoAprobadorFlujo;
@@ -31,6 +38,7 @@ using Abstracciones.Interfaces.Flujo.IUsuarioFlujo;
 using Abstracciones.Interfaces.Flujo.IValidadores;
 using Abstracciones.Interfaces.Servicios;
 using Abstracciones.Opciones;
+using DA.Configuraciones;
 using DA.Contexto;
 using DA.Implementaciones.AprobacionDa;
 using DA.Implementaciones.BitacoraReservaDa;
@@ -45,14 +53,21 @@ using DA.Implementaciones.ReservaSeguimientoDa;
 using DA.Implementaciones.ReservaConsultaDa;
 using DA.Implementaciones.ReservaDa;
 using DA.Implementaciones.RolDa;
+using DA.Implementaciones.ReporteDa;
+using DA.Implementaciones.SancionDa;
 using DA.Implementaciones.TransaccionDa;
 using DA.Implementaciones.UsuarioDa;
 using Flujo.Implementaciones.AprobacionFlujo;
 using Flujo.Implementaciones.AutenticacionFlujo;
 using Flujo.Implementaciones.BloqueoFlujo;
+using Flujo.Implementaciones.CalendarioFlujo;
 using Flujo.Implementaciones.HistorialReservaFlujo;
+using Flujo.Implementaciones.PrediccionNoShowFlujo;
 using Flujo.Implementaciones.RegistroUsoFlujo;
+using Flujo.Implementaciones.ReporteFlujo;
+using Flujo.Implementaciones.SancionFlujo;
 using Flujo.Implementaciones.TareaReservasFlujo;
+using Flujo.Implementaciones.TareaSancionesFlujo;
 using Flujo.Implementaciones.CaracteristicaFlujo;
 using Flujo.Implementaciones.HorarioRecursoFlujo;
 using Flujo.Implementaciones.RecursoAprobadorFlujo;
@@ -69,7 +84,9 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using SistemasReserva.API.Documentacion;
+using SistemasReserva.API.Endpoints;
 using SistemasReserva.API.Manejadores;
+using SistemasReserva.API.Rutas;
 using SistemasReserva.API.Seguridad;
 using SistemasReserva.API.TareasSegundoPlano;
 using System.Text;
@@ -112,6 +129,18 @@ builder.Services.AddOptions<TareaReservasOpciones>()
     .Bind(builder.Configuration.GetSection(TareaReservasOpciones.Seccion))
     .ValidateDataAnnotations()
     .ValidateOnStart();
+
+builder.Services.AddOptions<SancionesOpciones>()
+    .Bind(builder.Configuration.GetSection(SancionesOpciones.Seccion))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<SancionesOpciones>>().Value);
+
+builder.Services.AddOptions<ReportesOpciones>()
+    .Bind(builder.Configuration.GetSection(ReportesOpciones.Seccion))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<ReportesOpciones>>().Value);
 
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -184,6 +213,21 @@ builder.Services.AddScoped<IHistorialReservaFlujo, HistorialReservaFlujo>();
 builder.Services.AddScoped<ITareaReservasFlujo, TareaReservasFlujo>();
 builder.Services.AddScoped<IValidadorDesactivacionRecurso, ValidadorDesactivacionRecurso>();
 
+// Sanciones y reportes CSV (RN-06, RN-07, HU-14, HU-15, HU-17). Scoped por su dependencia del DbContext.
+builder.Services.AddScoped<ISancionDa, SancionDa>();
+builder.Services.AddScoped<IReporteDa, ReporteDa>();
+builder.Services.AddScoped<ISancionFlujo, SancionFlujo>();
+builder.Services.AddScoped<IReporteFlujo, ReporteFlujo>();
+builder.Services.AddScoped<ITareaSancionesFlujo, TareaSancionesFlujo>();
+builder.Services.AddScoped<IValidadorSancionActiva, ValidadorSancionActiva>();
+
+// Calendario semanal (HU-19) y predicción ML.NET de NoShow (HU-18).
+builder.Services.AddScoped<ICalendarioFlujo, CalendarioFlujo>();
+builder.Services.AddScoped<IPrediccionNoShowFlujo, PrediccionNoShowFlujo>();
+
+// Restricción de ruta personalizada para códigos de recurso (Sec. 5 Sem. 5).
+builder.Services.Configure<RouteOptions>(o => o.ConstraintMap.Add("codigoRecurso", typeof(CodigoRecursoConstraint)));
+
 // Tarea en segundo plano (RN-05 y RN-08). Singleton por naturaleza de los servicios hospedados; como sus dependencias son
 // Scoped, crea un alcance nuevo en cada ciclo con IServiceScopeFactory (nunca inyecta Flujo ni DA directamente).
 builder.Services.AddHostedService<TareaReservasAutomaticas>();
@@ -202,11 +246,19 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapTableroEndpoints();
+
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    await using var alcance = app.Services.CreateAsyncScope();
+    await SemillaReservas.AsegurarReservasSemillaAsync(alcance.ServiceProvider.GetRequiredService<ContextoDb>());
+}
 
 app.Run();
 

@@ -21,6 +21,17 @@ public abstract class ApiClienteBase(HttpClient http)
         await VerificarAsync(respuesta);
     }
 
+    protected async Task<ArchivoApi> DescargarAsync(string ruta)
+    {
+        using var respuesta = await http.SendAsync(new HttpRequestMessage(HttpMethod.Get, ruta));
+        await VerificarAsync(respuesta);
+        var nombre = respuesta.Content.Headers.ContentDisposition?.FileNameStar
+                     ?? respuesta.Content.Headers.ContentDisposition?.FileName?.Trim('"')
+                     ?? "reporte.csv";
+        var bytes = await respuesta.Content.ReadAsByteArrayAsync();
+        return new ArchivoApi(nombre, bytes);
+    }
+
     private async Task<T> EnviarAsync<T>(HttpRequestMessage peticion)
     {
         using var respuesta = await http.SendAsync(peticion);

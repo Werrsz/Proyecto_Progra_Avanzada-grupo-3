@@ -33,6 +33,16 @@
 
             <dt class="col-sm-3">Motivo</dt>
             <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(reserva.Motivo) ? "—" : reserva.Motivo)</dd>
+
+            @if (ViewData["RiesgoNoShow"] is RiesgoNoShowApi riesgo)
+            {
+                var claseRiesgo = !riesgo.TieneDatosSuficientes ? "" : (riesgo.Porcentaje >= 50 ? "chip-rojo" : (riesgo.Porcentaje >= 25 ? "chip-ambar" : "chip-verde"));
+                <dt class="col-sm-3">Riesgo de ausencia</dt>
+                <dd class="col-sm-9">
+                    <span class="chip @claseRiesgo">@riesgo.Etiqueta</span>
+                    <span class="small text-suave ms-2">Predicción informativa con ML.NET (no aprueba ni rechaza).</span>
+                </dd>
+            }
         </dl>
     </div>
 

@@ -27,6 +27,7 @@
 }
 else
 {
+    var riesgos = ViewData["Riesgos"] as Dictionary<int, RiesgoNoShowApi> ?? new();
     <div class="tarjeta mb-4">
         <div class="table-responsive">
             <table class="table align-middle mb-0">
@@ -35,6 +36,7 @@ else
                         <th>Solicitante</th>
                         <th>Recurso</th>
                         <th>Fecha y horario</th>
+                        <th>Riesgo NoShow</th>
                         <th>Comentario</th>
                         <th class="text-end">Acción</th>
                     </tr>
@@ -42,6 +44,8 @@ else
                 <tbody>
                     @foreach (var r in Model.Resultado.Elementos)
                     {
+                        riesgos.TryGetValue(r.IdReserva, out var riesgo);
+                        var claseRiesgo = riesgo is null || !riesgo.TieneDatosSuficientes ? "" : (riesgo.Porcentaje >= 50 ? "chip-rojo" : (riesgo.Porcentaje >= 25 ? "chip-ambar" : "chip-verde"));
                         <tr>
                             <td>@r.UsuarioNombre</td>
                             <td>
@@ -49,6 +53,9 @@ else
                                 <span class="text-suave font-monospace small">(@r.RecursoCodigo)</span>
                             </td>
                             <td>@r.Inicio.ToString("dd/MM/yyyy") · @r.Inicio.ToString("HH:mm") - @r.Fin.ToString("HH:mm")</td>
+                            <td>
+                                <span class="chip text-nowrap @claseRiesgo" title="Predicción informativa con ML.NET">@(riesgo?.Etiqueta ?? "Sin datos suficientes")</span>
+                            </td>
                             <td colspan="2">
                                 <form asp-controller="Reservas" asp-action="Aprobar" asp-route-id="@r.IdReserva" asp-route-desdeLista="true" method="post" class="d-flex gap-2">
                                     <input type="text" name="comentario" class="form-control" placeholder="Comentario (obligatorio para rechazar)" maxlength="500" />

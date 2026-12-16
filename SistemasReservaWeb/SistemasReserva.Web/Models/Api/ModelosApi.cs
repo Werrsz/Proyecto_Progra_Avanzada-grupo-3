@@ -65,3 +65,16 @@ public class ProblemaApi
         }
     }
 }
+
+public record HorarioDiaApi(DayOfWeek Dia, TimeOnly Apertura, TimeOnly Cierre);
+
+public record BloqueCalendarioApi(DateTime Inicio, DateTime Fin, string Tipo, string Titulo, string? Estado);
+
+public record CalendarioSemanaApi(
+    int IdRecurso,
+    string Codigo,
+    string Nombre,
+    DateOnly Lunes,
+    DateOnly Domingo,
+    List<HorarioDiaApi> Horarios,
+    List<BloqueCalendarioApi> Ocupados);

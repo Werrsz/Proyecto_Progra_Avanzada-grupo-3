@@ -20,6 +20,7 @@ public class ReservaFlujo(
     IValidadorDisponibilidadRecurso validadorDisponibilidad,
     IValidadorLimitesReserva validadorLimites,
     IValidadorSolapamientoReserva validadorSolapamiento,
+    IValidadorSancionActiva validadorSancion,
     TimeProvider reloj) : IReservaFlujo
 {
     /// <summary>Código para las validaciones propias de la historia de usuario 6 que no son una regla RN.</summary>
@@ -29,6 +30,8 @@ public class ReservaFlujo(
     {
         if (dto.Inicio < reloj.GetLocalNow().DateTime)
             throw new ReglaNegocioException(CodigoValidacion, "La reserva no puede empezar en el pasado.");
+
+        await validadorSancion.Validar(idUsuario); // RN-06: usuario sancionado no puede reservar (403).
 
         var recurso = await recursoDa.ObtenerRecurso(dto.IdRecurso)
                       ?? throw new NoEncontradoException($"No existe el recurso {dto.IdRecurso}.");

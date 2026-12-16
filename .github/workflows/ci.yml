@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restaurar dependencias (API)
+        run: dotnet restore SistemasReserva/SistemasReserva.slnx
+
+      - name: Compilar y ejecutar pruebas (API y Flujo)
+        run: dotnet test SistemasReserva/SistemasReserva.slnx --no-restore --configuration Release --verbosity normal
+
+      - name: Restaurar dependencias (Web MVC)
+        run: dotnet restore SistemasReservaWeb/SistemasReservaWeb.slnx
+
+      - name: Compilar solución Web MVC
+        run: dotnet build SistemasReservaWeb/SistemasReservaWeb.slnx --no-restore --configuration Release

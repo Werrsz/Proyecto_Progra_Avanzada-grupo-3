@@ -46,7 +46,7 @@
     </div>
 </div>
 
-<div class="row g-3">
+<div class="row g-3 mb-4">
     <div class="col-lg-5">
         <div class="tarjeta h-100">
             <div class="tarjeta-cabecera"><h3 class="tarjeta-titulo">@Iconos.Svg("recursos") Recursos por tipo</h3></div>
@@ -93,3 +93,197 @@
         </div>
     </div>
 </div>
+
+<div class="tarjeta" id="dashboardCalendario" data-url="@Url.Action("EventosCalendario", "Home")">
+    <div class="tarjeta-cabecera flex-wrap">
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="tarjeta-titulo">@Iconos.Svg("calendario") Calendario de eventos</h3>
+            <span class="chip chip-acento" id="calMesTitulo">Cargando...</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="chip chip-acento">Mis reservas</span>
+            @if (User.IsInRole(Roles.Aprobador))
+            {
+                <span class="chip chip-ambar">Por aprobar</span>
+            }
+            <span class="chip chip-rojo">Bloqueos</span>
+            <div class="btn-group btn-group-sm ms-1" role="group" aria-label="Navegar mes">
+                <button type="button" class="btn btn-fantasma" id="calAnterior" aria-label="Mes anterior">‹</button>
+                <button type="button" class="btn btn-fantasma" id="calHoy">Hoy</button>
+                <button type="button" class="btn btn-fantasma" id="calSiguiente" aria-label="Mes siguiente">›</button>
+            </div>
+        </div>
+    </div>
+    <div class="tarjeta-cuerpo">
+        <div class="row g-3">
+            <div class="col-lg-8">
+                <div class="cal-cabecera-dias">
+                    <div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div>
+                </div>
+                <div class="cal-grid" id="calGrid"></div>
+            </div>
+            <div class="col-lg-4">
+                <div class="border rounded-3 p-3 h-100 bg-body-tertiary">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h4 class="h6 mb-0" id="calDiaTitulo">Eventos del día</h4>
+                        <span class="small text-suave" id="calDiaContador"></span>
+                    </div>
+                    <div id="calAgendaLista" class="small text-suave">Seleccioná un día para ver el detalle.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const raiz = document.getElementById('dashboardCalendario');
+    if (!raiz) return;
+    const urlBase = raiz.dataset.url;
+    const grid = document.getElementById('calGrid');
+    const mesTitulo = document.getElementById('calMesTitulo');
+    const diaTitulo = document.getElementById('calDiaTitulo');
+    const diaContador = document.getElementById('calDiaContador');
+    const agendaLista = document.getElementById('calAgendaLista');
+
+    const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const hoy = new Date();
+    let anio = hoy.getFullYear();
+    let mes = hoy.getMonth() + 1;
+    let fechaSeleccionada = formatoIso(hoy);
+    let eventosMes = [];
+
+    function formatoIso(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function eventosDelDia(iso) {
+        return eventosMes.filter(e => e.inicio.slice(0, 10) <= iso && e.fin.slice(0, 10) >= iso);
+    }
+
+    function renderAgenda(iso) {
+        fechaSeleccionada = iso;
+        const [y, m, d] = iso.split('-').map(Number);
+        diaTitulo.textContent = `${d} de ${meses[m - 1]}`;
+        const lista = eventosDelDia(iso);
+        diaContador.textContent = lista.length === 1 ? '1 evento' : `${lista.length} eventos`;
+
+        if (lista.length === 0) {
+            agendaLista.innerHTML = '<div class="py-3 text-center text-suave">Sin eventos programados para este día.</div>';
+            return;
+        }
+
+        agendaLista.innerHTML = '';
+        lista.forEach(ev => {
+            const item = document.createElement('a');
+            item.href = ev.url || '#';
+            item.className = 'd-block text-decoration-none p-2 mb-2 rounded-2 border bg-body';
+            const claseChip = ev.tipo === 'bloqueo' ? 'chip-rojo' : (ev.tipo === 'pendiente' ? 'chip-ambar' : 'chip-acento');
+            const etiqueta = ev.tipo === 'bloqueo' ? 'Bloqueo' : (ev.tipo === 'pendiente' ? 'Por aprobar' : 'Reserva');
+
+            const fila = document.createElement('div');
+            fila.className = 'd-flex justify-content-between align-items-center gap-2 mb-1';
+            const tituloEl = document.createElement('span');
+            tituloEl.className = 'fw-semibold text-body text-truncate';
+            tituloEl.textContent = ev.titulo;
+            const chip = document.createElement('span');
+            chip.className = `chip ${claseChip} text-nowrap`;
+            chip.textContent = etiqueta;
+            fila.append(tituloEl, chip);
+
+            const det = document.createElement('div');
+            det.className = 'small text-suave';
+            det.textContent = ev.detalle;
+
+            item.append(fila, det);
+            agendaLista.appendChild(item);
+        });
+    }
+
+    function renderGrid() {
+        mesTitulo.textContent = `${meses[mes - 1]} ${anio}`;
+        grid.innerHTML = '';
+        const primerDia = new Date(anio, mes - 1, 1);
+        const offsetLunes = (primerDia.getDay() + 6) % 7;
+        const diasMes = new Date(anio, mes, 0).getDate();
+        const totalCeldas = Math.ceil((offsetLunes + diasMes) / 7) * 7;
+        const hoyIso = formatoIso(hoy);
+
+        for (let i = 0; i < totalCeldas; i++) {
+            const fecha = new Date(anio, mes - 1, 1 - offsetLunes + i);
+            const iso = formatoIso(fecha);
+            const esMesActual = fecha.getMonth() + 1 === mes;
+            const delDia = eventosDelDia(iso);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'cal-celda' + (!esMesActual ? ' fuera' : '') + (iso === hoyIso ? ' hoy' : '') + (iso === fechaSeleccionada ? ' seleccionada' : '');
+
+            const num = document.createElement('span');
+            num.className = 'cal-num';
+            num.textContent = fecha.getDate();
+            btn.appendChild(num);
+
+            delDia.slice(0, 2).forEach(ev => {
+                const p = document.createElement('span');
+                p.className = `cal-pildora ${ev.tipo}`;
+                p.textContent = ev.titulo;
+                p.title = `${ev.titulo} (${ev.detalle})`;
+                btn.appendChild(p);
+            });
+            if (delDia.length > 2) {
+                const mas = document.createElement('span');
+                mas.className = 'small text-suave';
+                mas.style.fontSize = '.65rem';
+                mas.textContent = `+${delDia.length - 2} más`;
+                btn.appendChild(mas);
+            }
+
+            btn.addEventListener('click', () => {
+                grid.querySelectorAll('.cal-celda.seleccionada').forEach(c => c.classList.remove('seleccionada'));
+                btn.classList.add('seleccionada');
+                renderAgenda(iso);
+            });
+            grid.appendChild(btn);
+        }
+    }
+
+    async function cargarMes() {
+        mesTitulo.textContent = `${meses[mes - 1]} ${anio}`;
+        try {
+            const resp = await fetch(`${urlBase}?anio=${anio}&mes=${mes}`, { headers: { 'Accept': 'application/json' } });
+            if (resp.ok) {
+                const data = await resp.json();
+                eventosMes = data.eventos || [];
+            }
+        } catch {
+            eventosMes = [];
+        }
+        renderGrid();
+        renderAgenda(fechaSeleccionada);
+    }
+
+    document.getElementById('calAnterior').addEventListener('click', () => {
+        mes--;
+        if (mes < 1) { mes = 12; anio--; }
+        fechaSeleccionada = `${anio}-${String(mes).padStart(2, '0')}-01`;
+        cargarMes();
+    });
+    document.getElementById('calSiguiente').addEventListener('click', () => {
+        mes++;
+        if (mes > 12) { mes = 1; anio++; }
+        fechaSeleccionada = `${anio}-${String(mes).padStart(2, '0')}-01`;
+        cargarMes();
+    });
+    document.getElementById('calHoy').addEventListener('click', () => {
+        anio = hoy.getFullYear();
+        mes = hoy.getMonth() + 1;
+        fechaSeleccionada = formatoIso(hoy);
+        cargarMes();
+    });
+
+    cargarMes();
+})();
+</script>
+}

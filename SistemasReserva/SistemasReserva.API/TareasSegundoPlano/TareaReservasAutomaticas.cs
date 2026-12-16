@@ -1,4 +1,5 @@
 using Abstracciones.Interfaces.Flujo.ITareaReservasFlujo;
+using Abstracciones.Interfaces.Flujo.ITareaSancionesFlujo;
 using Abstracciones.Opciones;
 using Microsoft.Extensions.Options;
 
@@ -51,8 +52,10 @@ public class TareaReservasAutomaticas(
     {
         try
         {
-            await Procesar("NoShow (RN-05)", f => f.ObtenerReservasSinEntrega(), (f, id) => f.MarcarNoShow(id), tokenParada);
-            await Procesar("Expirar pendientes (RN-08)", f => f.ObtenerPendientesVencidas(), (f, id) => f.ExpirarPendiente(id), tokenParada);
+            await Procesar<ITareaReservasFlujo>("NoShow (RN-05)", f => f.ObtenerReservasSinEntrega(), (f, id) => f.MarcarNoShow(id), tokenParada);
+            await Procesar<ITareaReservasFlujo>("Expirar pendientes (RN-08)", f => f.ObtenerPendientesVencidas(), (f, id) => f.ExpirarPendiente(id), tokenParada);
+            await Procesar<ITareaSancionesFlujo>("Sanción automática (RN-06)", f => f.ObtenerUsuariosConAusencias(), (f, id) => f.CrearSancionAutomatica(id), tokenParada);
+            await Procesar<ITareaSancionesFlujo>("Vencer sanciones (HU-14)", f => f.ObtenerSancionesVencidas(), (f, id) => f.VencerSancion(id), tokenParada);
         }
         catch (OperationCanceledException) when (tokenParada.IsCancellationRequested)
         {
@@ -64,15 +67,15 @@ public class TareaReservasAutomaticas(
         }
     }
 
-    private async Task Procesar(
+    private async Task Procesar<TFlujo>(
         string nombre,
-        Func<ITareaReservasFlujo, Task<List<int>>> obtenerCandidatas,
-        Func<ITareaReservasFlujo, int, Task<bool>> procesar,
-        CancellationToken tokenParada)
+        Func<TFlujo, Task<List<int>>> obtenerCandidatas,
+        Func<TFlujo, int, Task<bool>> procesar,
+        CancellationToken tokenParada) where TFlujo : notnull
     {
         List<int> ids;
         await using (var alcance = fabricaAlcances.CreateAsyncScope())
-            ids = await obtenerCandidatas(alcance.ServiceProvider.GetRequiredService<ITareaReservasFlujo>());
+            ids = await obtenerCandidatas(alcance.ServiceProvider.GetRequiredService<TFlujo>());
 
         var actualizadas = 0;
         foreach (var id in ids)
@@ -82,16 +85,16 @@ public class TareaReservasAutomaticas(
             try
             {
                 await using var alcance = fabricaAlcances.CreateAsyncScope();
-                if (await procesar(alcance.ServiceProvider.GetRequiredService<ITareaReservasFlujo>(), id))
+                if (await procesar(alcance.ServiceProvider.GetRequiredService<TFlujo>(), id))
                     actualizadas++;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "No se pudo procesar la reserva {IdReserva} en la tarea {Tarea}.", id, nombre);
+                logger.LogError(ex, "No se pudo procesar el registro {Id} en la tarea {Tarea}.", id, nombre);
             }
         }
 
         if (actualizadas > 0)
-            logger.LogInformation("{Tarea}: {Cantidad} reserva(s) actualizada(s).", nombre, actualizadas);
+            logger.LogInformation("{Tarea}: {Cantidad} registro(s) actualizado(s).", nombre, actualizadas);
     }
 }

@@ -36,12 +36,16 @@ public class ReservasController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Crear(int idRecurso)
+    public async Task<IActionResult> Crear(int idRecurso, DateOnly? fecha = null, TimeOnly? desde = null, TimeOnly? hasta = null)
     {
         var recurso = await ObtenerRecursoONulo(idRecurso);
         if (recurso is null) return NotFound();
 
-        return View(new ReservaFormularioViewModel { IdRecurso = idRecurso, Recurso = recurso });
+        var modelo = new ReservaFormularioViewModel { IdRecurso = idRecurso, Recurso = recurso };
+        if (fecha is { } f) modelo.Fecha = f;
+        if (desde is { } d) modelo.Desde = d;
+        if (hasta is { } h) modelo.Hasta = h;
+        return View(modelo);
     }
 
     [HttpPost]
@@ -81,6 +85,9 @@ public class ReservasController(
         try
         {
             var reserva = await reservas.Obtener(id);
+
+            if (User.IsInRole(Roles.Aprobador) || User.IsInRole(Roles.Administrador))
+                ViewData["RiesgoNoShow"] = await reservas.ObtenerRiesgoNoShow(id);
 
             // HU-16: el administrador ve además la bitácora, las aprobaciones y el registro de entrega/devolución.
             return View(User.IsInRole(Roles.Administrador)

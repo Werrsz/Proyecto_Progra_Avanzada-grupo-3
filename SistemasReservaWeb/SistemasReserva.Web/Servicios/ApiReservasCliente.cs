@@ -11,6 +11,7 @@ public interface IApiReservasCliente
     Task<ReservaApi> Cancelar(int idReserva);
     Task<PaginaApi<ReservaApi>> ListarMias(EstadoReserva? estado, string? buscar, string? orden, int pagina);
     Task<PaginaApi<ReservaApi>> ListarPendientes(string? buscar, int pagina);
+    Task<RiesgoNoShowApi> ObtenerRiesgoNoShow(int idReserva);
 }
 
 /// <summary>Cliente tipado de reservas. TokenJwtHandler le agrega el Bearer a cada petición.</summary>
@@ -37,6 +38,9 @@ public class ApiReservasCliente(HttpClient http) : ApiClienteBase(http), IApiRes
 
     public Task<PaginaApi<ReservaApi>> ListarPendientes(string? buscar, int pagina) =>
         GetAsync<PaginaApi<ReservaApi>>($"{Ruta}/pendientes?{Consulta(null, buscar, null, pagina)}");
+
+    public Task<RiesgoNoShowApi> ObtenerRiesgoNoShow(int idReserva) =>
+        GetAsync<RiesgoNoShowApi>($"{Ruta}/{idReserva}/riesgo-noshow");
 
     private static string Consulta(EstadoReserva? estado, string? buscar, string? orden, int pagina)
     {
