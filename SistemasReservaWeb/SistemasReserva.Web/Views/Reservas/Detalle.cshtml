@@ -1,6 +1,7 @@
-@model ReservaApi
+@model SistemasReserva.Web.ViewModels.ReservaDetalleViewModel
 @{
-    ViewData["Title"] = $"Reserva {Model.IdReserva}";
+    var reserva = Model.Reserva;
+    ViewData["Title"] = $"Reserva {reserva.IdReserva}";
 }
 <a asp-controller="Recursos" asp-action="Index" class="d-inline-flex align-items-center gap-1 small text-decoration-none mb-3">
     @Iconos.Svg("volver", "icono-sm") Recursos
@@ -8,52 +9,57 @@
 
 <div class="tarjeta">
     <div class="tarjeta-cabecera">
-        <h2 class="tarjeta-titulo">@Iconos.Svg("calendario") Reserva #@Model.IdReserva</h2>
-        <span class="chip @TextosReserva.Chip(Model.Estado)">@TextosReserva.Estado(Model.Estado)</span>
+        <h2 class="tarjeta-titulo">@Iconos.Svg("calendario") Reserva #@reserva.IdReserva</h2>
+        <span class="chip @TextosReserva.Chip(reserva.Estado)">@TextosReserva.Estado(reserva.Estado)</span>
     </div>
     <div class="tarjeta-cuerpo">
         <dl class="row mb-0">
             <dt class="col-sm-3">Recurso</dt>
             <dd class="col-sm-9">
-                <a asp-controller="Recursos" asp-action="Detalle" asp-route-id="@Model.IdRecurso">@Model.RecursoNombre</a>
-                <span class="text-suave font-monospace small">(@Model.RecursoCodigo)</span>
+                <a asp-controller="Recursos" asp-action="Detalle" asp-route-id="@reserva.IdRecurso">@reserva.RecursoNombre</a>
+                <span class="text-suave font-monospace small">(@reserva.RecursoCodigo)</span>
             </dd>
 
             <dt class="col-sm-3">Solicitante</dt>
-            <dd class="col-sm-9">@Model.UsuarioNombre</dd>
+            <dd class="col-sm-9">@reserva.UsuarioNombre</dd>
 
             <dt class="col-sm-3">Horario</dt>
             <dd class="col-sm-9">
-                @Model.Inicio.ToString("dd/MM/yyyy") de @Model.Inicio.ToString("HH:mm") a @Model.Fin.ToString("HH:mm")
+                @reserva.Inicio.ToString("dd/MM/yyyy") de @reserva.Inicio.ToString("HH:mm") a @reserva.Fin.ToString("HH:mm")
             </dd>
 
             <dt class="col-sm-3">Asistentes</dt>
-            <dd class="col-sm-9">@Model.Asistentes</dd>
+            <dd class="col-sm-9">@reserva.Asistentes</dd>
 
             <dt class="col-sm-3">Motivo</dt>
-            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Motivo) ? "—" : Model.Motivo)</dd>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(reserva.Motivo) ? "—" : reserva.Motivo)</dd>
         </dl>
     </div>
 
-    @if (Model.Estado is EstadoReserva.Pendiente or EstadoReserva.Aprobada)
+    @if (reserva.Estado is EstadoReserva.Pendiente or EstadoReserva.Aprobada)
     {
         <div class="tarjeta-cuerpo border-top">
             <div class="d-flex flex-wrap gap-2 align-items-start">
-                @if (Model.Estado == EstadoReserva.Pendiente && User.IsInRole(Roles.Aprobador))
+                @if (reserva.Estado == EstadoReserva.Pendiente && User.IsInRole(Roles.Aprobador))
                 {
-                    <form asp-action="Aprobar" asp-route-id="@Model.IdReserva" method="post" class="d-flex gap-2">
+                    <form asp-action="Aprobar" asp-route-id="@reserva.IdReserva" method="post" class="d-flex gap-2">
                         <input type="text" name="comentario" class="form-control" placeholder="Comentario (opcional)" maxlength="500" />
                         <button type="submit" class="btn btn-primary">Aprobar</button>
                     </form>
-                    <form asp-action="Rechazar" asp-route-id="@Model.IdReserva" method="post" class="d-flex gap-2">
+                    <form asp-action="Rechazar" asp-route-id="@reserva.IdReserva" method="post" class="d-flex gap-2">
                         <input type="text" name="comentario" class="form-control" placeholder="Motivo del rechazo" maxlength="500" />
                         <button type="submit" class="btn btn-danger">Rechazar</button>
                     </form>
                 }
-                <form asp-action="Cancelar" asp-route-id="@Model.IdReserva" method="post">
+                <form asp-action="Cancelar" asp-route-id="@reserva.IdReserva" method="post">
                     <button type="submit" class="btn btn-fantasma">Cancelar reserva</button>
                 </form>
             </div>
         </div>
     }
 </div>
+
+@if (User.IsInRole(Roles.Administrador))
+{
+    <partial name="_HistorialReserva" model="Model" />
+}

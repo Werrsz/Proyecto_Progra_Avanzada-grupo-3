@@ -60,6 +60,17 @@
                         <input asp-for="Activo" class="form-check-input" role="switch" />
                         <label asp-for="Activo" class="form-check-label">Activo (se puede reservar)</label>
                     </div>
+                    @if (Model.RequiereConfirmacion)
+                    {
+                        <div class="alerta-error mt-3" role="alert">
+                            <p class="mb-2">@Model.MensajeConfirmacion</p>
+                            <div class="form-check">
+                                <input asp-for="ConfirmarDesactivacion" class="form-check-input" />
+                                <label asp-for="ConfirmarDesactivacion" class="form-check-label">Confirmo la desactivación (@Model.ReservasAfectadas con reservas activas futuras, que se mantienen)</label>
+                            </div>
+                            <div class="form-text">Marque la casilla y vuelva a guardar para continuar.</div>
+                        </div>
+                    }
                 }
 
                 @if (!Model.EsEdicion)

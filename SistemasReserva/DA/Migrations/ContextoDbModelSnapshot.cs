@@ -853,6 +853,52 @@ namespace DA.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Abstracciones.Modelos.RegistroDeUso", b =>
+                {
+                    b.Property<int>("IdRegistro")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdRegistro"));
+
+                    b.Property<DateTime?>("Devolucion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("Entrega")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EstadoDevolucion")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("IdReserva")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdUsuarioRecepcion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Observacion")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("RequiereRevision")
+                        .HasColumnType("bit");
+
+                    b.HasKey("IdRegistro");
+
+                    b.HasIndex("IdReserva")
+                        .IsUnique();
+
+                    b.HasIndex("IdUsuarioRecepcion");
+
+                    b.HasIndex("RequiereRevision");
+
+                    b.ToTable("RegistrosUso", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RegistrosUso_Devolucion", "[Devolucion] IS NULL OR [Devolucion] >= [Entrega]");
+                        });
+                });
+
             modelBuilder.Entity("Abstracciones.Modelos.Reserva", b =>
                 {
                     b.Property<int>("IdReserva")
@@ -1123,6 +1169,25 @@ namespace DA.Migrations
                         .IsRequired();
 
                     b.Navigation("Caracteristica");
+                });
+
+            modelBuilder.Entity("Abstracciones.Modelos.RegistroDeUso", b =>
+                {
+                    b.HasOne("Abstracciones.Modelos.Reserva", "Reserva")
+                        .WithOne()
+                        .HasForeignKey("Abstracciones.Modelos.RegistroDeUso", "IdReserva")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Abstracciones.Modelos.Usuario", "UsuarioRecepcion")
+                        .WithMany()
+                        .HasForeignKey("IdUsuarioRecepcion")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Reserva");
+
+                    b.Navigation("UsuarioRecepcion");
                 });
 
             modelBuilder.Entity("Abstracciones.Modelos.Reserva", b =>

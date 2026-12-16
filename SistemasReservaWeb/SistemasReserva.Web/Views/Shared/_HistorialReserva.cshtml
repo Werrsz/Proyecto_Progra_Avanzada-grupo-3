@@ -1,0 +1,111 @@
+@model SistemasReserva.Web.ViewModels.ReservaDetalleViewModel
+
+@* Parcial reutilizable: lo usan el detalle de la reserva y el reporte de bitácora (HU-16). Solo lectura. *@
+<div class="tarjeta mt-4">
+    <div class="tarjeta-cabecera">
+        <h2 class="tarjeta-titulo">@Iconos.Svg("reloj") Bitácora de la reserva</h2>
+        <span class="text-suave small">No se puede editar ni borrar</span>
+    </div>
+
+    @if (Model.Historial is null)
+    {
+        <div class="tarjeta-cuerpo">
+            <p class="mb-0 text-suave">@(Model.ErrorHistorial ?? "No se pudo cargar el historial.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Usuario</th>
+                        <th>Estado anterior</th>
+                        <th>Estado nuevo</th>
+                        <th>Comentario</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.Historial.Bitacora)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@FechasVista.FechaHora(b.Fecha)</td>
+                            <td>@b.Usuario</td>
+                            <td>
+                                @if (b.EstadoAnterior is { } anterior)
+                                {
+                                    <span class="chip @TextosReserva.Chip(anterior)">@TextosReserva.Estado(anterior)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-suave">—</span>
+                                }
+                            </td>
+                            <td><span class="chip @TextosReserva.Chip(b.EstadoNuevo)">@TextosReserva.Estado(b.EstadoNuevo)</span></td>
+                            <td>@(string.IsNullOrWhiteSpace(b.Comentario) ? "—" : b.Comentario)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="tarjeta-cuerpo border-top">
+            <h3 class="h6 mb-3">Aprobaciones y rechazos</h3>
+            @if (Model.Historial.Aprobaciones.Count == 0)
+            {
+                <p class="mb-0 text-suave">Esta reserva no pasó por aprobación.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled mb-0">
+                    @foreach (var a in Model.Historial.Aprobaciones)
+                    {
+                        <li class="mb-2">
+                            <span class="chip @(a.Aprobada ? "chip-verde" : "chip-rojo")">@(a.Aprobada ? "Aprobada" : "Rechazada")</span>
+                            por <strong>@a.Aprobador</strong> el @FechasVista.FechaHora(a.Fecha)
+                            @if (!string.IsNullOrWhiteSpace(a.Comentario))
+                            {
+                                <span class="text-suave">— «@a.Comentario»</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+</div>
+
+@if (Model.Uso is { } uso)
+{
+    <div class="tarjeta mt-4">
+        <div class="tarjeta-cabecera">
+            <h2 class="tarjeta-titulo">@Iconos.Svg("recepcion") Entrega y devolución</h2>
+            @if (uso.EstadoDevolucion is { } estadoDevolucion)
+            {
+                <span class="chip @TextosDevolucion.Chip(estadoDevolucion)">@TextosDevolucion.Estado(estadoDevolucion)</span>
+            }
+        </div>
+        <div class="tarjeta-cuerpo">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Entrega</dt>
+                <dd class="col-sm-9">@FechasVista.FechaHora(uso.Entrega) · registrada por @uso.UsuarioRecepcion</dd>
+
+                <dt class="col-sm-3">Devolución</dt>
+                <dd class="col-sm-9">@(uso.Devolucion is { } devolucion ? FechasVista.FechaHora(devolucion) : "Pendiente")</dd>
+
+                @if (!string.IsNullOrWhiteSpace(uso.Observacion))
+                {
+                    <dt class="col-sm-3">Observación</dt>
+                    <dd class="col-sm-9">@uso.Observacion</dd>
+                }
+
+                @if (uso.RequiereRevision)
+                {
+                    <dt class="col-sm-3">Revisión</dt>
+                    <dd class="col-sm-9"><span class="chip chip-ambar">Pendiente de revisión del administrador</span></dd>
+                }
+            </dl>
+        </div>
+    </div>
+}

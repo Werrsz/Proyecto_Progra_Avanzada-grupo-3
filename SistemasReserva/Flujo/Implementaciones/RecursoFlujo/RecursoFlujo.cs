@@ -7,7 +7,10 @@ using Flujo.Mapeos;
 
 namespace Flujo.Implementaciones.RecursoFlujo;
 
-public class RecursoFlujo(IRecursoDa recursoDa, IValidadorAprobacion validadorAprobacion) : IRecursoFlujo
+public class RecursoFlujo(
+    IRecursoDa recursoDa,
+    IValidadorAprobacion validadorAprobacion,
+    IValidadorDesactivacionRecurso validadorDesactivacion) : IRecursoFlujo
 {
     public async Task<List<RecursoRespuestaDto>> ListarTodos() =>
         (await recursoDa.ListarTodos()).Select(r => r.ADto()).ToList();
@@ -35,10 +38,14 @@ public class RecursoFlujo(IRecursoDa recursoDa, IValidadorAprobacion validadorAp
         if (await recursoDa.ExisteCodigo(recurso.Codigo, idRecurso))
             throw new ConflictoException($"Ya existe un recurso con el código '{recurso.Codigo}'.");
 
-        if (await recursoDa.ObtenerRecurso(idRecurso) is null) throw NoEncontrado(idRecurso);
+        var existente = await recursoDa.ObtenerRecurso(idRecurso) ?? throw NoEncontrado(idRecurso);
 
         // RN-09: no puede pasar a requerir aprobación si no tiene responsables asignados.
         await validadorAprobacion.ValidarRecursoConAprobacion(idRecurso, recurso.RequiereAprobacion);
+
+        // RN-09 (anteproyecto): desactivar un recurso con reservas activas futuras exige confirmación explícita.
+        if (existente.Activo && !recurso.Activo)
+            await validadorDesactivacion.Validar(idRecurso, dto.ConfirmarDesactivacion);
 
         _ = await recursoDa.ModificarRecurso(idRecurso, recurso) ?? throw NoEncontrado(idRecurso);
         return await ObtenerRecurso(idRecurso);

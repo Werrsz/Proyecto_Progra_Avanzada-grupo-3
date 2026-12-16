@@ -133,10 +133,19 @@ public class RecursosController(IApiRecursosCliente api) : Controller
                 await api.Actualizar(id, new
                 {
                     modelo.Codigo, modelo.Nombre, modelo.Tipo, modelo.Capacidad, modelo.Ubicacion,
-                    modelo.RequiereAprobacion, modelo.Activo
+                    modelo.RequiereAprobacion, modelo.Activo, modelo.ConfirmarDesactivacion
                 });
                 TempData["Exito"] = "Cambios guardados.";
                 return RedirectToAction(nameof(Detalle), new { id });
+            }
+            catch (ApiException ex) when (ex.Problema.RequiereConfirmacion == true)
+            {
+                // RN-09: hay reservas activas futuras. Se vuelve al formulario pidiendo la confirmación explícita.
+                modelo.RequiereConfirmacion = true;
+                modelo.ReservasAfectadas = ex.Problema.ReservasAfectadas ?? 0;
+                modelo.MensajeConfirmacion = ex.Message;
+                ModelState.Remove(nameof(modelo.ConfirmarDesactivacion));
+                modelo.ConfirmarDesactivacion = false;
             }
             catch (ApiException ex)
             {

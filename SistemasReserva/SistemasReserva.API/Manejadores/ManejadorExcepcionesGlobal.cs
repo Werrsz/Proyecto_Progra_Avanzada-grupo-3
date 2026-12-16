@@ -35,6 +35,11 @@ public class ManejadorExcepcionesGlobal(IProblemDetailsService problemDetails, I
         };
         if (exception is ReglaNegocioException regla)
             detalle.Extensions["regla"] = regla.CodigoRegla;
+        if (exception is ConfirmacionRequeridaException confirmacion)
+        {
+            detalle.Extensions["requiereConfirmacion"] = true;
+            detalle.Extensions["reservasAfectadas"] = confirmacion.ReservasAfectadas;
+        }
 
         httpContext.Response.StatusCode = estado;
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext

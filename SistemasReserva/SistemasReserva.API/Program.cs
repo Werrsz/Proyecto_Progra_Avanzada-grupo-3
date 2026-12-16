@@ -6,6 +6,8 @@ using Abstracciones.Interfaces.DA.IHorarioRecursoDA;
 using Abstracciones.Interfaces.DA.IRecursoAprobadorDA;
 using Abstracciones.Interfaces.DA.IRecursoCaracteristicaDA;
 using Abstracciones.Interfaces.DA.IRecursoDA;
+using Abstracciones.Interfaces.DA.IRegistroUsoDA;
+using Abstracciones.Interfaces.DA.IReservaSeguimientoDA;
 using Abstracciones.Interfaces.DA.IReservaConsultaDA;
 using Abstracciones.Interfaces.DA.IReservaDA;
 using Abstracciones.Interfaces.DA.IRolDA;
@@ -14,6 +16,9 @@ using Abstracciones.Interfaces.DA.IUsuarioDA;
 using Abstracciones.Interfaces.Flujo.IAprobacionFlujo;
 using Abstracciones.Interfaces.Flujo.IAutenticacionFlujo;
 using Abstracciones.Interfaces.Flujo.IBloqueoFlujo;
+using Abstracciones.Interfaces.Flujo.IHistorialReservaFlujo;
+using Abstracciones.Interfaces.Flujo.IRegistroUsoFlujo;
+using Abstracciones.Interfaces.Flujo.ITareaReservasFlujo;
 using Abstracciones.Interfaces.Flujo.ICaracteristicaFlujo;
 using Abstracciones.Interfaces.Flujo.IHorarioRecursoFlujo;
 using Abstracciones.Interfaces.Flujo.IRecursoAprobadorFlujo;
@@ -35,6 +40,8 @@ using DA.Implementaciones.HorarioRecursoDa;
 using DA.Implementaciones.RecursoAprobadorDa;
 using DA.Implementaciones.RecursoCaracteristicaDa;
 using DA.Implementaciones.RecursoDa;
+using DA.Implementaciones.RegistroUsoDa;
+using DA.Implementaciones.ReservaSeguimientoDa;
 using DA.Implementaciones.ReservaConsultaDa;
 using DA.Implementaciones.ReservaDa;
 using DA.Implementaciones.RolDa;
@@ -43,6 +50,9 @@ using DA.Implementaciones.UsuarioDa;
 using Flujo.Implementaciones.AprobacionFlujo;
 using Flujo.Implementaciones.AutenticacionFlujo;
 using Flujo.Implementaciones.BloqueoFlujo;
+using Flujo.Implementaciones.HistorialReservaFlujo;
+using Flujo.Implementaciones.RegistroUsoFlujo;
+using Flujo.Implementaciones.TareaReservasFlujo;
 using Flujo.Implementaciones.CaracteristicaFlujo;
 using Flujo.Implementaciones.HorarioRecursoFlujo;
 using Flujo.Implementaciones.RecursoAprobadorFlujo;
@@ -61,6 +71,7 @@ using Scalar.AspNetCore;
 using SistemasReserva.API.Documentacion;
 using SistemasReserva.API.Manejadores;
 using SistemasReserva.API.Seguridad;
+using SistemasReserva.API.TareasSegundoPlano;
 using System.Text;
 using System.Text.Json.Serialization;
 
@@ -89,6 +100,18 @@ builder.Services.AddOptions<ReservasOpciones>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<ReservasOpciones>>().Value);
+
+// Recepción y tarea automática (RN-05, RN-08, HU-11): tolerancia de entrega e intervalo de la tarea, desde la configuración.
+builder.Services.AddOptions<RecepcionOpciones>()
+    .Bind(builder.Configuration.GetSection(RecepcionOpciones.Seccion))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<RecepcionOpciones>>().Value);
+
+builder.Services.AddOptions<TareaReservasOpciones>()
+    .Bind(builder.Configuration.GetSection(TareaReservasOpciones.Seccion))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -152,6 +175,18 @@ builder.Services.AddScoped<IValidadorSolapamientoReserva, ValidadorSolapamientoR
 builder.Services.AddScoped<IValidadorTransicionEstado, ValidadorTransicionEstado>();
 builder.Services.AddScoped<IAprobacionFlujo, AprobacionFlujo>();
 builder.Services.AddScoped<IAprobacionDa, AprobacionDa>();
+
+// Recepción, historial (bitácora) y tarea automática. Scoped por la misma razón: dependen del DbContext.
+builder.Services.AddScoped<IRegistroUsoDa, RegistroUsoDa>();
+builder.Services.AddScoped<IReservaSeguimientoDa, ReservaSeguimientoDa>();
+builder.Services.AddScoped<IRegistroUsoFlujo, RegistroUsoFlujo>();
+builder.Services.AddScoped<IHistorialReservaFlujo, HistorialReservaFlujo>();
+builder.Services.AddScoped<ITareaReservasFlujo, TareaReservasFlujo>();
+builder.Services.AddScoped<IValidadorDesactivacionRecurso, ValidadorDesactivacionRecurso>();
+
+// Tarea en segundo plano (RN-05 y RN-08). Singleton por naturaleza de los servicios hospedados; como sus dependencias son
+// Scoped, crea un alcance nuevo en cada ciclo con IServiceScopeFactory (nunca inyecta Flujo ni DA directamente).
+builder.Services.AddHostedService<TareaReservasAutomaticas>();
 // OpenAPI + Scalar, con el esquema Bearer para probar endpoints protegidos.
 builder.Services.AddOpenApi(o => o.AddDocumentTransformer<EsquemaBearerTransformer>());
 

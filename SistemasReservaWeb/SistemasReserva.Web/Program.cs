@@ -65,6 +65,12 @@ builder.Services.AddHttpClient<IApiRecursosCliente, ApiRecursosCliente>(Configur
 builder.Services.AddHttpClient<IApiReservasCliente, ApiReservasCliente>(ConfigurarCliente)
     .AddHttpMessageHandler<TokenJwtHandler>();    
 
+builder.Services.AddHttpClient<IApiRecepcionCliente, ApiRecepcionCliente>(ConfigurarCliente)
+    .AddHttpMessageHandler<TokenJwtHandler>();
+
+builder.Services.AddHttpClient<IApiHistorialCliente, ApiHistorialCliente>(ConfigurarCliente)
+    .AddHttpMessageHandler<TokenJwtHandler>();
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())

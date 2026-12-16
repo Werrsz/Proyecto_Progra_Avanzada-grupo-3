@@ -9,7 +9,10 @@ namespace SistemasReserva.Web.Controllers;
 
 /// <summary>Mis reservas, nueva reserva y su detalle. Recepción no reserva, por eso no entra aquí (el API también lo rechaza con 403).</summary>
 [Authorize(Roles = $"{Roles.Usuario},{Roles.Aprobador},{Roles.Administrador}")]
-public class ReservasController(IApiReservasCliente reservas, IApiRecursosCliente recursos) : Controller
+public class ReservasController(
+    IApiReservasCliente reservas,
+    IApiRecursosCliente recursos,
+    IApiHistorialCliente historial) : Controller
 {
     // El API valida con los nombres Inicio y Fin; en el formulario esos campos se llaman Desde y Hasta.
     private static readonly Dictionary<string, string> CamposDelFormulario = new(StringComparer.OrdinalIgnoreCase)
@@ -77,7 +80,12 @@ public class ReservasController(IApiReservasCliente reservas, IApiRecursosClient
     {
         try
         {
-            return View(await reservas.Obtener(id));
+            var reserva = await reservas.Obtener(id);
+
+            // HU-16: el administrador ve además la bitácora, las aprobaciones y el registro de entrega/devolución.
+            return View(User.IsInRole(Roles.Administrador)
+                ? await DetalleReservaConstructor.Armar(historial, reserva)
+                : new ReservaDetalleViewModel { Reserva = reserva });
         }
         catch (ApiException ex) when (ex.Problema.Status == StatusCodes.Status404NotFound)
         {
