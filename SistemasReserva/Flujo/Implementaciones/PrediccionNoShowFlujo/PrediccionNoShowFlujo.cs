@@ -6,7 +6,6 @@ using Abstracciones.Interfaces.DA.IReservaDA;
 using Abstracciones.Interfaces.Flujo.IPrediccionNoShowFlujo;
 using Abstracciones.Modelos;
 using Microsoft.ML;
-using Microsoft.ML.Data;
 
 namespace Flujo.Implementaciones.PrediccionNoShowFlujo;
 
@@ -14,21 +13,49 @@ namespace Flujo.Implementaciones.PrediccionNoShowFlujo;
 /// HU-18: predice con ML.NET (clasificación binaria SdcaLogisticRegression) la probabilidad de que una reserva
 /// termine en NoShow según el historial del usuario, la anticipación y el tipo de recurso. Es solo informativa.
 /// </summary>
-public class PrediccionNoShowFlujo(IReservaDa reservaDa, IReservaConsultaDa consultaDa) : IPrediccionNoShowFlujo
+public class PrediccionNoShowFlujo(
+    IReservaDa reservaDa,
+    IReservaConsultaDa consultaDa,
+    CacheModeloNoShow cache) : IPrediccionNoShowFlujo
 {
     public const int MinimoMuestras = 10;
+
+    public PrediccionNoShowFlujo(IReservaDa reservaDa, IReservaConsultaDa consultaDa)
+        : this(reservaDa, consultaDa, new CacheModeloNoShow(TimeProvider.System))
+    {
+    }
 
     public async Task<RiesgoNoShowDto> PredecirRiesgo(int idReserva)
     {
         var reserva = await reservaDa.ObtenerReserva(idReserva)
                       ?? throw new NoEncontradoException($"No existe la reserva {idReserva}.");
 
+        var modeloCache = await cache.ObtenerOEntrenarAsync(EntrenarAsync);
+        if (modeloCache is null)
+            return new RiesgoNoShowDto(idReserva, null, "Sin datos suficientes", false);
+
+        var (totalUsuario, noShowUsuario) = modeloCache.ConteosPorUsuario.GetValueOrDefault(reserva.IdUsuarioSolicita);
+        var tasaUsuario = totalUsuario == 0 ? 0.25f : (float)noShowUsuario / totalUsuario;
+
+        var prediccion = modeloCache.Predecir(new EntradaNoShow
+        {
+            TasaNoShowUsuario = tasaUsuario,
+            HorasAnticipacion = CalcularHorasAnticipacion(reserva),
+            TipoRecurso = (float)(reserva.Recurso?.Tipo ?? TipoRecurso.Sala)
+        });
+
+        var porcentaje = Math.Clamp((int)Math.Round(prediccion.Probability * 100), 0, 100);
+        return new RiesgoNoShowDto(idReserva, porcentaje, $"{porcentaje}%", true);
+    }
+
+    private async Task<ModeloNoShowEntrenado?> EntrenarAsync()
+    {
         var historial = await consultaDa.ListarHistorialParaMl();
         if (historial.Count < MinimoMuestras
             || !historial.Any(r => r.Estado == EstadoReserva.NoShow)
             || !historial.Any(r => r.Estado == EstadoReserva.Completada))
         {
-            return new RiesgoNoShowDto(idReserva, null, "Sin datos suficientes", false);
+            return null;
         }
 
         // Para cada registro del historial calculamos la tasa de NoShow previa del usuario para no filtrar futuro.
@@ -59,38 +86,9 @@ public class PrediccionNoShowFlujo(IReservaDa reservaDa, IReservaConsultaDa cons
             .Append(ml.BinaryClassification.Trainers.SdcaLogisticRegression(labelColumnName: nameof(EntradaNoShow.EsNoShow), featureColumnName: "Features"));
 
         var modelo = pipeline.Fit(datos);
-        var motor = ml.Model.CreatePredictionEngine<EntradaNoShow, SalidaNoShow>(modelo);
-
-        var (totalUsuario, noShowUsuario) = conteosPorUsuario.GetValueOrDefault(reserva.IdUsuarioSolicita);
-        var tasaUsuario = totalUsuario == 0 ? 0.25f : (float)noShowUsuario / totalUsuario;
-
-        var prediccion = motor.Predict(new EntradaNoShow
-        {
-            TasaNoShowUsuario = tasaUsuario,
-            HorasAnticipacion = CalcularHorasAnticipacion(reserva),
-            TipoRecurso = (float)(reserva.Recurso?.Tipo ?? TipoRecurso.Sala)
-        });
-
-        var porcentaje = Math.Clamp((int)Math.Round(prediccion.Probability * 100), 0, 100);
-        return new RiesgoNoShowDto(idReserva, porcentaje, $"{porcentaje}%", true);
+        return new ModeloNoShowEntrenado(ml, modelo, conteosPorUsuario);
     }
 
     private static float CalcularHorasAnticipacion(Reserva r) =>
         (float)Math.Max(0, (r.FechaInicio - r.FechaCreacion).TotalHours);
-
-    private sealed class EntradaNoShow
-    {
-        public float TasaNoShowUsuario { get; set; }
-        public float HorasAnticipacion { get; set; }
-        public float TipoRecurso { get; set; }
-        public bool EsNoShow { get; set; }
-    }
-
-    private sealed class SalidaNoShow
-    {
-        [ColumnName("PredictedLabel")]
-        public bool PredictedLabel { get; set; }
-        public float Probability { get; set; }
-        public float Score { get; set; }
-    }
 }

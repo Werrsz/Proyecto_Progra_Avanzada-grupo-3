@@ -48,14 +48,7 @@ public class PrediccionNoShowFlujoPruebas
     public async Task PredecirRiesgo_HistorialSuficiente_DevuelvePorcentajeValido()
     {
         _reservaDa.Setup(d => d.ObtenerReserva(100)).ReturnsAsync(CrearReserva(100, 3, EstadoReserva.Pendiente, 2));
-
-        var historial = new List<Reserva>();
-        for (var i = 1; i <= 8; i++)
-            historial.Add(CrearReserva(i, 3, EstadoReserva.Completada, 72));
-        for (var i = 9; i <= 14; i++)
-            historial.Add(CrearReserva(i, 3, EstadoReserva.NoShow, 2));
-
-        _consultaDa.Setup(d => d.ListarHistorialParaMl()).ReturnsAsync(historial);
+        _consultaDa.Setup(d => d.ListarHistorialParaMl()).ReturnsAsync(CrearHistorialSuficiente());
 
         var resultado = await _flujo.PredecirRiesgo(100);
 
@@ -63,6 +56,59 @@ public class PrediccionNoShowFlujoPruebas
         Assert.NotNull(resultado.Porcentaje);
         Assert.InRange(resultado.Porcentaje!.Value, 0, 100);
         Assert.EndsWith("%", resultado.Etiqueta);
+    }
+
+    [Fact]
+    public async Task PredecirRiesgo_MultiplesLlamadasConcurrentes_EntrenaUnaSolaVez()
+    {
+        _reservaDa.Setup(d => d.ObtenerReserva(100)).ReturnsAsync(CrearReserva(100, 3, EstadoReserva.Pendiente, 2));
+        _reservaDa.Setup(d => d.ObtenerReserva(101)).ReturnsAsync(CrearReserva(101, 3, EstadoReserva.Pendiente, 48));
+        _consultaDa.Setup(d => d.ListarHistorialParaMl()).ReturnsAsync(CrearHistorialSuficiente());
+
+        var reloj = new RelojMutable(new DateTimeOffset(2026, 12, 16, 12, 0, 0, TimeSpan.Zero));
+        var cache = new CacheModeloNoShow(reloj, TimeSpan.FromMinutes(10));
+        var flujo = new PrediccionNoShowFlujo(_reservaDa.Object, _consultaDa.Object, cache);
+
+        var resultados = await Task.WhenAll(
+            flujo.PredecirRiesgo(100),
+            flujo.PredecirRiesgo(101),
+            flujo.PredecirRiesgo(100));
+
+        Assert.All(resultados, r => Assert.True(r.TieneDatosSuficientes));
+        _consultaDa.Verify(d => d.ListarHistorialParaMl(), Times.Once);
+    }
+
+    [Fact]
+    public async Task PredecirRiesgo_CacheExpirada_ReentrenaModelo()
+    {
+        _reservaDa.Setup(d => d.ObtenerReserva(100)).ReturnsAsync(CrearReserva(100, 3, EstadoReserva.Pendiente, 2));
+        _consultaDa.Setup(d => d.ListarHistorialParaMl()).ReturnsAsync(CrearHistorialSuficiente());
+
+        var reloj = new RelojMutable(new DateTimeOffset(2026, 12, 16, 12, 0, 0, TimeSpan.Zero));
+        var cache = new CacheModeloNoShow(reloj, TimeSpan.FromMinutes(10));
+        var flujo = new PrediccionNoShowFlujo(_reservaDa.Object, _consultaDa.Object, cache);
+
+        await flujo.PredecirRiesgo(100);
+        reloj.Avanzar(TimeSpan.FromMinutes(11));
+        await flujo.PredecirRiesgo(100);
+
+        _consultaDa.Verify(d => d.ListarHistorialParaMl(), Times.Exactly(2));
+    }
+
+    private static List<Reserva> CrearHistorialSuficiente()
+    {
+        var historial = new List<Reserva>();
+        for (var i = 1; i <= 8; i++)
+            historial.Add(CrearReserva(i, 3, EstadoReserva.Completada, 72));
+        for (var i = 9; i <= 14; i++)
+            historial.Add(CrearReserva(i, 3, EstadoReserva.NoShow, 2));
+        return historial;
+    }
+
+    private sealed class RelojMutable(DateTimeOffset ahora) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => ahora;
+        public void Avanzar(TimeSpan delta) => ahora = ahora.Add(delta);
     }
 
     private static Reserva CrearReserva(int id, int idUsuario, EstadoReserva estado, int horasAnticipacion)

@@ -26,8 +26,7 @@ public class ServicioMenu : IServicioMenu
         (new ItemMenu("Recepción", "recepcion", "Recepcion", "Index"), [Roles.Recepcion]),
         (new ItemMenu("Bitácora", "reloj", "Bitacora", "Index"), [Roles.Administrador]),
         (new ItemMenu("Sanciones", "sancion", "Sanciones", "Index"), [Roles.Administrador]),
-        (new ItemMenu("Reportes", "filtro", "Reportes", "Index"), [Roles.Administrador]),
-        (new ItemMenu("Usuarios", "usuarios", "Usuarios", "Index", Disponible: false), [Roles.Administrador])
+        (new ItemMenu("Reportes", "filtro", "Reportes", "Index"), [Roles.Administrador])
     ];
 
     public IReadOnlyList<ItemMenu> ObtenerItems(ClaimsPrincipal usuario) =>

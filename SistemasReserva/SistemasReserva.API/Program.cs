@@ -222,6 +222,8 @@ builder.Services.AddScoped<ITareaSancionesFlujo, TareaSancionesFlujo>();
 builder.Services.AddScoped<IValidadorSancionActiva, ValidadorSancionActiva>();
 
 // Calendario semanal (HU-19) y predicción ML.NET de NoShow (HU-18).
+// La caché del modelo es Singleton para compartir el ITransformer entrenado entre peticiones.
+builder.Services.AddSingleton<CacheModeloNoShow>();
 builder.Services.AddScoped<ICalendarioFlujo, CalendarioFlujo>();
 builder.Services.AddScoped<IPrediccionNoShowFlujo, PrediccionNoShowFlujo>();
 
